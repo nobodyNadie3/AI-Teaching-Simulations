@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulación: Carga en Movimiento y Observador</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-black: #000000;
+            --red-bright: #ff1e1e;
+            --red-mid: #a80d0d;
+            --red-dark: #2a0404;
+            --cyan-glow: #00b7ff;
+            --teal-glow: #00c8b8;
+            --stripe-size: 24px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            height: 100vh;
+            background-color: var(--bg-black);
+            color: var(--red-bright);
+            font-family: 'VT323', 'Courier New', monospace;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            padding: 0 var(--stripe-size);
+        }
+
+        /* Franjas diagonales laterales estilo CRT retro */
+        body::before,
+        body::after {
+            content: "";
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            width: var(--stripe-size);
+            z-index: 20;
+            pointer-events: none;
+            background: repeating-linear-gradient(
+                -45deg,
+                #180202 0px,
+                #180202 7px,
+                #8f0909 7px,
+                #8f0909 14px,
+                #ff1a1a 14px,
+                #ff1a1a 18px,
+                #3a0404 18px,
+                #3a0404 26px
+            );
+            box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.85);
+        }
+
+        body::before {
+            left: 0;
+            border-right: 2px solid #5c0606;
+        }
+
+        body::after {
+            right: 0;
+            border-left: 2px solid #5c0606;
+        }
+
+        .scanlines {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 15;
+            background: repeating-linear-gradient(
+                to bottom,
+                rgba(0, 0, 0, 0) 0px,
+                rgba(0, 0, 0, 0) 2px,
+                rgba(0, 0, 0, 0.24) 3px,
+                rgba(0, 0, 0, 0.24) 4px
+            );
+        }
+
+        .ribbons-bg {
+            position: fixed;
+            left: var(--stripe-size);
+            right: var(--stripe-size);
+            bottom: 0;
+            height: 28vh;
+            min-height: 140px;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+            opacity: 0.72;
+        }
+
+        .ribbons-bg svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        header {
+            position: relative;
+            z-index: 5;
+            border-bottom: 2px solid #7f0a0a;
+            background: rgba(12, 2, 2, 0.92);
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 16px rgba(255, 20, 20, 0.16);
+        }
+
+        header h1 {
+            font-family: 'Press Start 2P', 'Courier New', monospace;
+            font-size: clamp(0.8rem, 1.8vw, 1.15rem);
+            color: var(--red-bright);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-shadow: 0 0 10px rgba(255, 26, 26, 0.55);
+        }
+
+        header span {
+            font-size: 1.25rem;
+            color: #ff6b6b;
+        }
+
+        .main-container {
+            position: relative;
+            z-index: 5;
+            flex: 1;
+            display: flex;
+            min-height: 0;
+            padding: 16px;
+            gap: 16px;
+        }
+
+        .canvas-panel {
+            flex: 1;
+            border: 3px solid #7f0a0a;
+            background:
+                repeating-linear-gradient(
+                    to bottom,
+                    rgba(140, 10, 10, 0.08) 0px,
+                    rgba(140, 10, 10, 0.08) 2px,
+                    rgba(5, 0, 0, 0.9) 2px,
+                    rgba(5, 0, 0, 0.9) 6px
+                );
+            box-shadow:
+                inset 0 0 36px rgba(120, 0, 0, 0.24),
+                0 0 20px rgba(255, 20, 20, 0.14);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        #simCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .side-panel {
+            width: 340px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            overflow-y: auto;
+        }
+
+        .crt-box {
+            position: relative;
+            background: rgba(8, 2, 2, 0.9);
+            border: 2px solid #7a0909;
+            padding: 18px 16px 14px;
+            box-shadow:
+                inset 0 0 20px rgba(130, 0, 0, 0.2),
+                0 4px 14px rgba(0, 0, 0, 0.7);
+        }
+
+        .crt-box::before {
+            content: attr(data-label);
+            position: absolute;
+            top: -10px;
+            left: 12px;
+            background: #000;
+            color: #d11919;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.56rem;
+            padding: 2px 6px;
+            border: 1px solid #7a0909;
+        }
+
+        .slider-row {
+            margin-bottom: 14px;
+        }
+
+        .slider-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            font-size: 1.25rem;
+            color: #ff7a7a;
+            margin-bottom: 4px;
+        }
+
+        .slider-val {
+            font-family: 'VT323', monospace;
+            font-size: 1.35rem;
+            color: #ffffff;
+            text-shadow: 0 0 8px rgba(255, 30, 30, 0.7);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: #ff1e1e;
+            cursor: pointer;
+            height: 6px;
+            background: #2a0404;
+            border-radius: 3px;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        button {
+            flex: 1;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.58rem;
+            padding: 10px 8px;
+            background: #1d0404;
+            color: var(--red-bright);
+            border: 2px solid #9e0c0c;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+        }
+
+        button:hover {
+            background: #ff1e1e;
+            color: #000000;
+            box-shadow: 0 0 12px rgba(255, 30, 30, 0.7);
+        }
+
+        .readout-card {
+            background: #040101;
+            border: 1px solid #6b0a0a;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .readout-card:last-child {
+            margin-bottom: 0;
+        }
+
+        .readout-title {
+            font-size: 1.15rem;
+            color: #ff6b6b;
+        }
+
+        .readout-value {
+            font-size: 1.75rem;
+            font-weight: bold;
+            color: #00e1ff;
+            text-shadow: 0 0 10px rgba(0, 183, 255, 0.45);
+            letter-spacing: 0.5px;
+        }
+
+        .readout-value.e-val {
+            color: #ff3b3b;
+            text-shadow: 0 0 10px rgba(255, 30, 30, 0.5);
+        }
+
+        .readout-value.b-val {
+            color: #00e5d4;
+            text-shadow: 0 0 10px rgba(0, 229, 212, 0.45);
+        }
+
+        .meta-line {
+            font-size: 1.12rem;
+            color: #c98888;
+            display: flex;
+            justify-content: space-between;
+            margin-top: 6px;
+            border-top: 1px dashed #4a0a0a;
+            padding-top: 6px;
+        }
+
+        .formula-note {
+            font-size: 1.05rem;
+            color: #9e6868;
+            line-height: 1.25;
+            margin-top: 6px;
+        }
+
+        @media (max-width: 860px) {
+            body {
+                overflow-y: auto;
+                height: auto;
+            }
+            .main-container {
+                flex-direction: column;
+            }
+            .canvas-panel {
+                height: 360px;
+            }
+            .side-panel {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="scanlines" aria-hidden="true"></div>
+
+    <div class="ribbons-bg" aria-hidden="true">
+        <svg viewBox="0 0 1440 300" preserveAspectRatio="none">
+            <defs>
+                <linearGradient id="ribbonRed" x1="0%" y1="100%" x2="85%" y2="10%">
+                    <stop offset="0%" stop-color="#ff0000" stop-opacity="0.85" />
+                    <stop offset="50%" stop-color="#8c0000" stop-opacity="0.45" />
+                    <stop offset="100%" stop-color="#140000" stop-opacity="0" />
+                </linearGradient>
+                <linearGradient id="ribbonTeal" x1="15%" y1="90%" x2="100%" y2="20%">
+                    <stop offset="0%" stop-color="#9e3b24" stop-opacity="0.25" />
+                    <stop offset="50%" stop-color="#00b4a8" stop-opacity="0.58" />
+                    <stop offset="100%" stop-color="#00a8ff" stop-opacity="0.78" />
+                </linearGradient>
+            </defs>
+            <path d="M-40,300 C120,100 280,60 460,190 C640,310 800,250 1000,210 L1000,300 Z" fill="url(#ribbonRed)" />
+            <path d="M180,300 C400,220 620,130 880,215 C1100,285 1280,120 1480,95 L1480,300 Z" fill="url(#ribbonTeal)" />
+        </svg>
+    </div>
+
+    <header>
+        <h1>Carga en Movimiento</h1>
+        <span>Campo E y B medidos por el observador</span>
+    </header>
+
+    <main class="main-container">
+        <section class="canvas-panel">
+            <canvas id="simCanvas"></canvas>
+        </section>
+
+        <aside class="side-panel">
+            <div class="crt-box" data-label="PARAMETROS">
+                <div class="slider-row">
+                    <div class="slider-label">
+                        <span>Carga eléctrica (q)</span>
+                        <span class="slider-val" id="valQ">+5.0 µC</span>
+                    </div>
+                    <input type="range" id="sliderQ" min="-10" max="10" step="0.5" value="5.0">
+                </div>
+
+                <div class="slider-row">
+                    <div class="slider-label">
+                        <span>Velocidad carga (v_q)</span>
+                        <span class="slider-val" id="valVq">+2.0 m/s</span>
+                    </div>
+                    <input type="range" id="sliderVq" min="-6" max="6" step="0.2" value="2.0">
+                </div>
+
+                <div class="slider-row">
+                    <div class="slider-label">
+                        <span>Velocidad persona (v_p)</span>
+                        <span class="slider-val" id="valVp">0.0 m/s</span>
+                    </div>
+                    <input type="range" id="sliderVp" min="-6" max="6" step="0.2" value="0.0">
+                </div>
+
+                <div class="btn-row">
+                    <button id="btnPause">PAUSAR</button>
+                    <button id="btnReset">REINICIAR</button>
+                </div>
+            </div>
+
+            <div class="crt-box" data-label="MEDICION" style="margin-top: auto;">
+                <div class="readout-card">
+                    <div class="readout-title">Campo Eléctrico |E|</div>
+                    <div class="readout-value e-val" id="readE">0.00 N/C</div>
+                </div>
+
+                <div class="readout-card">
+                    <div class="readout-title">Campo Magnético |B|</div>
+                    <div class="readout-value b-val" id="readB">0.00 pT</div>
+                </div>
+
+                <div class="meta-line">
+                    <span>Distancia r: <strong id="readR" style="color:#fff;">2.00 m</strong></span>
+                    <span>v_rel: <strong id="readVrel" style="color:#fff;">+2.0 m/s</strong></span>
+                </div>
+
+                <div class="formula-note">
+                    |E| = k·|q| / r² &nbsp;|&nbsp; |B| = (μ₀/4π)·|q·(v_rel × r̂)| / r²
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <script>
+        const K_E = 8.9875517923e9; // N·m²/C²
+        const MU0_4PI = 1e-7;       // T·m/A
+
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const sliderQ = document.getElementById('sliderQ');
+        const sliderVq = document.getElementById('sliderVq');
+        const sliderVp = document.getElementById('sliderVp');
+
+        const valQ = document.getElementById('valQ');
+        const valVq = document.getElementById('valVq');
+        const valVp = document.getElementById('valVp');
+
+        const readE = document.getElementById('readE');
+        const readB = document.getElementById('readB');
+        const readR = document.getElementById('readR');
+        const readVrel = document.getElementById('readVrel');
+
+        const btnPause = document.getElementById('btnPause');
+        const btnReset = document.getElementById('btnReset');
+
+        // Espacio físico en metros
+        const X_MIN = -5.0;
+        const X_MAX = 5.0;
+        const AXIS_GAP_M = 2.4; // Separación fija en Y entre ambos ejes (suficiente para no solaparse)
+
+        let state = {
+            xq: 0.0,
+            xp: 0.0,
+            paused: false
+        };
+
+        function resize() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        btnPause.addEventListener('click', () => {
+            state.paused = !state.paused;
+            btnPause.textContent = state.paused ? 'REANUDAR' : 'PAUSAR';
+        });
+
+        btnReset.addEventListener('click', () => {
+            state.xq = 0.0;
+            state.xp = 0.0;
+            state.paused = false;
+            btnPause.textContent = 'PAUSAR';
+            sliderQ.value = 5.0;
+            sliderVq.value = 2.0;
+            sliderVp.value = 0.0;
+        });
+
+        function formatE(e) {
+            if (e >= 1e6) return `${(e / 1e6).toFixed(2)} MN/C`;
+            if (e >= 1e3) return `${(e / 1e3).toFixed(2)} kN/C`;
+            return `${e.toFixed(1)} N/C`;
+        }
+
+        function formatB(b) {
+            if (b === 0) return '0.00 T';
+            const absB = Math.abs(b);
+            if (absB >= 1e-3) return `${(absB * 1e3).toFixed(2)} mT`;
+            if (absB >= 1e-6) return `${(absB * 1e6).toFixed(2)} µT`;
+            if (absB >= 1e-9) return `${(absB * 1e9).toFixed(2)} nT`;
+            if (absB >= 1e-12) return `${(absB * 1e12).toFixed(2)} pT`;
+            return `${(absB * 1e15).toFixed(2)} fT`;
+        }
+
+        function wrapX(x) {
+            const span = X_MAX - X_MIN;
+            while (x > X_MAX) x -= span;
+            while (x < X_MIN) x += span;
+            return x;
+        }
+
+        function drawPerson(px, py) {
+            ctx.save();
+            ctx.translate(px, py);
+
+            // Sombra sutil bajo los pies
+            ctx.fillStyle = 'rgba(0, 183, 255, 0.25)';
+            ctx.beginPath();
+            ctx.ellipse(0, 2, 16, 4, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Piernas
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-6, -24);
+            ctx.lineTo(-9, 0);
+            ctx.moveTo(6, -24);
+            ctx.lineTo(9, 0);
+            ctx.stroke();
+
+            // Cuerpo / camiseta
+            ctx.fillStyle = '#0ea5e9';
+            ctx.strokeStyle = '#bae6fd';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-12, -52, 24, 30, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            // Brazos
+            ctx.strokeStyle = '#fde68a';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(-12, -46);
+            ctx.lineTo(-20, -30);
+            ctx.moveTo(12, -46);
+            ctx.lineTo(20, -30);
+            ctx.stroke();
+
+            // Cabeza
+            ctx.fillStyle = '#fde68a';
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, -68, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Pelo cartoon
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.arc(0, -72, 15, Math.PI, Math.PI * 2);
+            ctx.fill();
+
+            // Ojos
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(-5, -67, 2.2, 0, Math.PI * 2);
+            ctx.arc(5, -67, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Sonrisa
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(0, -63, 5, 0.15 * Math.PI, 0.85 * Math.PI);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawCharge(cx, cy, qMicro) {
+            ctx.save();
+            ctx.translate(cx, cy);
+
+            const isPositive = qMicro > 0;
+            const isNegative = qMicro < 0;
+            const radius = 22;
+
+            // Color según signo: positiva roja, negativa azul, neutra gris
+            let fill = '#475569';
+            let glow = 'rgba(148, 163, 184, 0.4)';
+            let stroke = '#cbd5e1';
+
+            if (isPositive) {
+                fill = '#ef4444';
+                glow = 'rgba(255, 30, 30, 0.65)';
+                stroke = '#fecaca';
+            } else if (isNegative) {
+                fill = '#2563eb';
+                glow = 'rgba(37, 99, 235, 0.7)';
+                stroke = '#bfdbfe';
+            }
+
+            ctx.shadowColor = glow;
+            ctx.shadowBlur = 18;
+            ctx.fillStyle = fill;
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Signo '+' dentro tanto para positivas como para negativas (según indicación)
+            if (isPositive || isNegative) {
+                ctx.shadowBlur = 0;
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 4;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(-8, 0);
+                ctx.lineTo(8, 0);
+                ctx.moveTo(0, -8);
+                ctx.lineTo(0, 8);
+                ctx.stroke();
+            } else {
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 18px monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('0', 0, 1);
+            }
+
+            ctx.restore();
+        }
+
+        let lastTime = performance.now();
+
+        function loop(now) {
+            const dt = Math.min((now - lastTime) / 1000, 0.05);
+            lastTime = now;
+
+            const qMicro = parseFloat(sliderQ.value);
+            const vq = parseFloat(sliderVq.value);
+            const vp = parseFloat(sliderVp.value);
+
+            valQ.textContent = `${qMicro >= 0 ? '+' : ''}${qMicro.toFixed(1)} µC`;
+            valVq.textContent = `${vq >= 0 ? '+' : ''}${vq.toFixed(1)} m/s`;
+            valVp.textContent = `${vp >= 0 ? '+' : ''}${vp.toFixed(1)} m/s`;
+
+            if (!state.paused) {
+                state.xq = wrapX(state.xq + vq * dt);
+                state.xp = wrapX(state.xp + vp * dt);
+            }
+
+            // Cálculos físicos (distancia real en el plano XY)
+            const q = qMicro * 1e-6; // Coulombs
+            const dx = state.xp - state.xq;       // x_obs - x_carga
+            const dy = -AXIS_GAP_M;               // y_obs - y_carga (persona está abajo)
+            const r = Math.hypot(dx, dy);
+            const vRel = vq - vp;                 // velocidad relativa de la carga respecto a la persona
+
+            // |E| = k |q| / r²
+            const E_mod = K_E * Math.abs(q) / (r * r);
+
+            // |B| = (μ0 / 4π) * |q| * |v_rel × r̂| / r² = (μ0 / 4π) * |q * v_rel * dy| / r³
+            const B_mod = MU0_4PI * Math.abs(q * vRel * dy) / (r * r * r);
+
+            readE.textContent = formatE(E_mod);
+            readB.textContent = formatB(B_mod);
+            readR.textContent = `${r.toFixed(2)} m`;
+            readVrel.textContent = `${vRel >= 0 ? '+' : ''}${vRel.toFixed(1)} m/s`;
+
+            drawScene(qMicro, r);
+
+            requestAnimationFrame(loop);
+        }
+
+        function drawScene(qMicro, r) {
+            const w = canvas.getBoundingClientRect().width;
+            const h = canvas.getBoundingClientRect().height;
+            ctx.clearRect(0, 0, w, h);
+
+            const padX = 58;
+            const axisLeft = padX;
+            const axisRight = w - padX;
+            const axisW = axisRight - axisLeft;
+
+            // Separación vertical holgada para que carga y persona no se solapen
+            const yTop = Math.max(95, h * 0.27);
+            const yBottom = Math.min(h - 60, h * 0.78);
+
+            const xToPx = (x) => axisLeft + ((x - X_MIN) / (X_MAX - X_MIN)) * axisW;
+
+            const cx = xToPx(state.xq);
+            const px = xToPx(state.xp);
+
+            // Líneas de extremo (inicio y fin de ambos ejes en el mismo X)
+            ctx.save();
+            ctx.strokeStyle = 'rgba(127, 10, 10, 0.35)';
+            ctx.setLineDash([5, 5]);
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(axisLeft, yTop - 30);
+            ctx.lineTo(axisLeft, yBottom + 15);
+            ctx.moveTo(axisRight, yTop - 30);
+            ctx.lineTo(axisRight, yBottom + 15);
+            ctx.stroke();
+            ctx.restore();
+
+            // Eje superior (carga)
+            ctx.strokeStyle = '#ff1e1e';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(axisLeft, yTop);
+            ctx.lineTo(axisRight, yTop);
+            ctx.stroke();
+
+            // Eje inferior (persona)
+            ctx.strokeStyle = '#00b7ff';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(axisLeft, yBottom);
+            ctx.lineTo(axisRight, yBottom);
+            ctx.stroke();
+
+            // Marcas numéricas en los ejes
+            ctx.fillStyle = '#c98888';
+            ctx.font = '15px VT323, monospace';
+            ctx.textAlign = 'center';
+            for (let m = X_MIN; m <= X_MAX; m += 1) {
+                const tx = xToPx(m);
+                ctx.strokeStyle = 'rgba(255, 30, 30, 0.45)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(tx, yTop - 5);
+                ctx.lineTo(tx, yTop + 5);
+                ctx.stroke();
+
+                ctx.strokeStyle = 'rgba(0, 183, 255, 0.45)';
+                ctx.beginPath();
+                ctx.moveTo(tx, yBottom - 5);
+                ctx.lineTo(tx, yBottom + 5);
+                ctx.stroke();
+
+                ctx.fillText(`${m}m`, tx, yBottom + 22);
+            }
+
+            // Etiquetas de ejes
+            ctx.fillStyle = '#ff6b6b';
+            ctx.font = '17px VT323, monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText('EJE CARGA (q)', axisLeft, yTop - 38);
+            ctx.fillStyle = '#5ce1ff';
+            ctx.fillText('EJE OBSERVADOR', axisLeft, yBottom + 44);
+
+            // Línea de distancia real r en el plano XY (entre el centro de la carga y el pecho de la persona)
+            const obsCenterY = yBottom - 40;
+            ctx.save();
+            ctx.strokeStyle = 'rgba(0, 229, 212, 0.7)';
+            ctx.setLineDash([6, 4]);
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx, yTop);
+            ctx.lineTo(px, obsCenterY);
+            ctx.stroke();
+            ctx.restore();
+
+            // Etiqueta de r sobre la línea
+            const midX = (cx + px) / 2;
+            const midY = (yTop + obsCenterY) / 2;
+            ctx.fillStyle = '#000';
+            ctx.fillRect(midX - 36, midY - 11, 72, 20);
+            ctx.strokeStyle = '#00e5d4';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(midX - 36, midY - 11, 72, 20);
+            ctx.fillStyle = '#00e5d4';
+            ctx.font = '15px VT323, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(`r=${r.toFixed(2)}m`, midX, midY + 4);
+
+            // Dibujar persona y carga
+            drawPerson(px, yBottom);
+            drawCharge(cx, yTop, qMicro);
+        }
+
+        requestAnimationFrame(loop);
+    </script>
+</body>
+</html>

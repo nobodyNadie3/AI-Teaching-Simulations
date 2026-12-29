@@ -598,7 +598,7 @@
             ctx.fill();
             ctx.stroke();
 
-            // Signo '+' dentro tanto para positivas como para negativas (según indicación)
+            // Signo '+' para positivas y '-' para negativas
             if (isPositive || isNegative) {
                 ctx.shadowBlur = 0;
                 ctx.strokeStyle = '#ffffff';
@@ -607,8 +607,10 @@
                 ctx.beginPath();
                 ctx.moveTo(-8, 0);
                 ctx.lineTo(8, 0);
-                ctx.moveTo(0, -8);
-                ctx.lineTo(0, 8);
+                if (isPositive) {
+                    ctx.moveTo(0, -8);
+                    ctx.lineTo(0, 8);
+                }
                 ctx.stroke();
             } else {
                 ctx.shadowBlur = 0;

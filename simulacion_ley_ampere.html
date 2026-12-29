@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulación: Ley de Ampère en un Cable Cilíndrico</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --panel-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-blue: #38bdf8;
+            --accent-red: #ef4444;
+            --accent-green: #22c55e;
+            --accent-yellow: #eab308;
+            --accent-copper: #d97706;
+            --border-color: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        header {
+            background-color: var(--panel-bg);
+            padding: 12px 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        header span {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .visual-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+            overflow: hidden;
+        }
+
+        .top-row {
+            flex: 1;
+            display: flex;
+            min-height: 0;
+        }
+
+        .canvas-box {
+            flex: 1;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border-color);
+        }
+
+        .canvas-box:last-child {
+            border-right: none;
+        }
+
+        .canvas-title {
+            position: absolute;
+            top: 12px;
+            left: 16px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            background: rgba(15, 23, 42, 0.75);
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            pointer-events: none;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .legend-bar {
+            background: #0b1120;
+            border-top: 1px solid var(--border-color);
+            padding: 8px 20px;
+            display: flex;
+            gap: 20px;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .line-swatch {
+            width: 14px;
+            height: 3px;
+            border-radius: 2px;
+        }
+
+        .controls-panel {
+            width: 340px;
+            background-color: var(--panel-bg);
+            border-left: 1px solid var(--border-color);
+            padding: 18px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .control-group {
+            background: rgba(15, 23, 42, 0.45);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 14px;
+        }
+
+        .control-group h2 {
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--accent-blue);
+            margin-bottom: 12px;
+        }
+
+        .slider-row {
+            margin-bottom: 12px;
+        }
+
+        .slider-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+        }
+
+        .slider-val {
+            font-family: monospace;
+            font-weight: 600;
+            color: var(--accent-blue);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent-blue);
+            cursor: pointer;
+        }
+
+        .readout-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .readout-box {
+            background: #0f172a;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 10px 8px;
+            text-align: center;
+        }
+
+        .readout-box.full {
+            grid-column: span 2;
+        }
+
+        .readout-title {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .readout-value {
+            font-size: 1.02rem;
+            font-family: monospace;
+            font-weight: bold;
+        }
+
+        .region-badge {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 0.83rem;
+            font-weight: 600;
+            text-align: center;
+            width: 100%;
+            margin-top: 8px;
+            background: #0f172a;
+            border: 1px solid var(--border-color);
+        }
+
+        .formula-box {
+            font-family: monospace;
+            font-size: 0.8rem;
+            color: #cbd5e1;
+            background: #0f172a;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            line-height: 1.55;
+        }
+
+        button {
+            width: 100%;
+            padding: 8px 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            background-color: #334155;
+            color: var(--text-main);
+            transition: opacity 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Ley de Ampère: Cable Cilíndrico en Vista Frontal</h1>
+        <span>Distribución uniforme de corriente</span>
+    </header>
+
+    <div class="main-container">
+        <div class="visual-area">
+            <div class="top-row">
+                <div class="canvas-box">
+                    <div class="canvas-title">Sección transversal del cable (Vista frontal)</div>
+                    <canvas id="wireCanvas"></canvas>
+                </div>
+                <div class="canvas-box">
+                    <div class="canvas-title">Gráfica de Campo Magnético B(r)</div>
+                    <canvas id="graphCanvas"></canvas>
+                </div>
+            </div>
+            <div class="legend-bar">
+                <div class="legend-item"><div class="dot" style="background:#d97706;"></div><span>Cable conductor (radio <strong>R</strong>)</span></div>
+                <div class="legend-item"><div class="line-swatch" style="background:#22c55e;"></div><span>Espira amperiana (radio <strong>r</strong>)</span></div>
+                <div class="legend-item"><div class="line-swatch" style="background:#38bdf8;"></div><span>Campo magnético <strong>B(r)</strong></span></div>
+                <div class="legend-item"><div class="dot" style="background:#ef4444;"></div><span>Punto evaluado (r, B(r))</span></div>
+            </div>
+        </div>
+
+        <aside class="controls-panel">
+            <div class="control-group">
+                <h2>Configuración del Cable</h2>
+
+                <div class="slider-row">
+                    <div class="slider-label">
+                        <span>Radio del cable (R)</span>
+                        <span class="slider-val" id="valR">2.00 cm</span>
+                    </div>
+                    <input type="range" id="sliderR" min="0.5" max="4.0" step="0.05" value="2.0">
+                </div>
+
+                <div class="slider-row">
+                    <div class="slider-label">
+                        <span>Corriente total (I)</span>
+                        <span class="slider-val" id="valI">10.0 A</span>
+                    </div>
+                    <input type="range" id="sliderI" min="0" max="50" step="0.5" value="10.0">
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h2>Posición de Evaluación</h2>
+
+                <div class="slider-row">
+                    <div class="slider-label">
+                        <span>Radio desde el eje (r)</span>
+                        <span class="slider-val" id="valr" style="color:#22c55e;">1.20 cm</span>
+                    </div>
+                    <!-- Máximo r = 8.0 cm > máximo R = 4.0 cm -->
+                    <input type="range" id="sliderr" min="0" max="8.0" step="0.05" value="1.2">
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h2>Resultados en Tiempo Real</h2>
+                <div class="readout-grid">
+                    <div class="readout-box full">
+                        <div class="readout-title">Densidad de corriente en r (J)</div>
+                        <div class="readout-value" id="readJ" style="color:#eab308;">0.00 A/m²</div>
+                    </div>
+                    <div class="readout-box">
+                        <div class="readout-title">Corriente encerrada (I_enc)</div>
+                        <div class="readout-value" id="readIenc" style="color:#f8fafc;">0.00 A</div>
+                    </div>
+                    <div class="readout-box">
+                        <div class="readout-title">Campo Magnético B(r)</div>
+                        <div class="readout-value" id="readB" style="color:#38bdf8;">0.00 µT</div>
+                    </div>
+                </div>
+                <div class="region-badge" id="readRegion">Interior del cable (r &lt; R)</div>
+            </div>
+
+            <div class="control-group">
+                <h2>Ecuaciones Aplicadas</h2>
+                <div class="formula-box">
+                    J₀ = I / (π · R²)<br>
+                    • Si r &lt; R: B = (μ₀ · I · r) / (2π · R²)<br>
+                    • Si r ≥ R: B = (μ₀ · I) / (2π · r)<br>
+                    <span style="color:#94a3b8;">μ₀ = 4π × 10⁻⁷ T·m/A</span>
+                </div>
+            </div>
+
+            <button id="btnReset">Reiniciar Valores</button>
+        </aside>
+    </div>
+
+    <script>
+        const MU0 = 4 * Math.PI * 1e-7; // T·m/A
+        const MAX_R_CABLE = 4.0; // cm
+        const MAX_R_EVAL = 8.0;  // cm (siempre > MAX_R_CABLE)
+
+        const wireCanvas = document.getElementById('wireCanvas');
+        const wCtx = wireCanvas.getContext('2d');
+        const graphCanvas = document.getElementById('graphCanvas');
+        const gCtx = graphCanvas.getContext('2d');
+
+        const sliderR = document.getElementById('sliderR');
+        const sliderI = document.getElementById('sliderI');
+        const sliderr = document.getElementById('sliderr');
+
+        const valR = document.getElementById('valR');
+        const valI = document.getElementById('valI');
+        const valr = document.getElementById('valr');
+
+        const readJ = document.getElementById('readJ');
+        const readIenc = document.getElementById('readIenc');
+        const readB = document.getElementById('readB');
+        const readRegion = document.getElementById('readRegion');
+        const btnReset = document.getElementById('btnReset');
+
+        function calcPhysics(R_cm, I, r_cm) {
+            const R = R_cm / 100; // metros
+            const r = r_cm / 100; // metros
+            const J0 = I / (Math.PI * R * R); // A/m²
+
+            let B = 0;
+            let Ienc = 0;
+            let J_at_r = 0;
+
+            if (r < R) {
+                B = (MU0 * I * r) / (2 * Math.PI * R * R);
+                Ienc = I * (r * r) / (R * R);
+                J_at_r = J0;
+            } else {
+                B = r > 0 ? (MU0 * I) / (2 * Math.PI * r) : 0;
+                Ienc = I;
+                J_at_r = (r === R) ? J0 : 0;
+            }
+
+            return { B, Ienc, J_at_r, J0 };
+        }
+
+        function formatJ(j) {
+            if (j === 0) return '0 A/m²';
+            if (j >= 1e5) return `${(j / 1e4).toFixed(2)}×10⁴ A/m²`;
+            return `${j.toFixed(1)} A/m²`;
+        }
+
+        function formatB(bTesla) {
+            const uT = bTesla * 1e6;
+            if (uT >= 1000) return `${(uT / 1000).toFixed(2)} mT`;
+            return `${uT.toFixed(2)} µT`;
+        }
+
+        function resize() {
+            const dpr = window.devicePixelRatio || 1;
+            const wr = wireCanvas.getBoundingClientRect();
+            wireCanvas.width = wr.width * dpr;
+            wireCanvas.height = wr.height * dpr;
+            wCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const gr = graphCanvas.getBoundingClientRect();
+            graphCanvas.width = gr.width * dpr;
+            graphCanvas.height = gr.height * dpr;
+            gCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            draw();
+        }
+
+        window.addEventListener('resize', resize);
+
+        [sliderR, sliderI, sliderr].forEach(el => {
+            el.addEventListener('input', draw);
+        });
+
+        btnReset.addEventListener('click', () => {
+            sliderR.value = 2.0;
+            sliderI.value = 10.0;
+            sliderr.value = 1.2;
+            draw();
+        });
+
+        function drawWire(R_cm, I, r_cm, B_uT) {
+            const w = wireCanvas.getBoundingClientRect().width;
+            const h = wireCanvas.getBoundingClientRect().height;
+            wCtx.clearRect(0, 0, w, h);
+
+            const cx = w / 2;
+            const cy = h / 2;
+            const maxPx = Math.min(w, h) * 0.43;
+            const pxPerCm = maxPx / MAX_R_EVAL;
+
+            const R_px = R_cm * pxPerCm;
+            const r_px = r_cm * pxPerCm;
+
+            // Ejes de referencia suaves
+            wCtx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+            wCtx.lineWidth = 1;
+            wCtx.beginPath();
+            wCtx.moveTo(cx - maxPx - 15, cy); wCtx.lineTo(cx + maxPx + 15, cy);
+            wCtx.moveTo(cx, cy - maxPx - 15); wCtx.lineTo(cx, cy + maxPx + 15);
+            wCtx.stroke();
+
+            // Sección del cable (vista frontal)
+            wCtx.save();
+            const grad = wCtx.createRadialGradient(cx, cy, 0, cx, cy, R_px);
+            grad.addColorStop(0, '#f59e0b');
+            grad.addColorStop(1, '#b45309');
+            wCtx.fillStyle = grad;
+            wCtx.beginPath();
+            wCtx.arc(cx, cy, R_px, 0, Math.PI * 2);
+            wCtx.fill();
+
+            wCtx.strokeStyle = '#fde68a';
+            wCtx.lineWidth = 2;
+            wCtx.stroke();
+            wCtx.restore();
+
+            // Símbolos de corriente saliendo (punto ⊙) dentro del cable
+            if (I > 0) {
+                wCtx.fillStyle = 'rgba(15, 23, 42, 0.7)';
+                wCtx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+                wCtx.lineWidth = 1.2;
+                const spacing = Math.max(14, R_px / 3.2);
+                for (let x = -R_px + 8; x <= R_px - 8; x += spacing) {
+                    for (let y = -R_px + 8; y <= R_px - 8; y += spacing) {
+                        if (x * x + y * y < (R_px - 6) * (R_px - 6)) {
+                            wCtx.beginPath();
+                            wCtx.arc(cx + x, cy + y, 2.2, 0, Math.PI * 2);
+                            wCtx.fill();
+                        }
+                    }
+                }
+            }
+
+            // Espira amperiana de radio r (verde punteada)
+            wCtx.save();
+            wCtx.strokeStyle = '#22c55e';
+            wCtx.lineWidth = 2.5;
+            wCtx.setLineDash([7, 5]);
+            wCtx.beginPath();
+            wCtx.arc(cx, cy, r_px, 0, Math.PI * 2);
+            wCtx.stroke();
+            wCtx.restore();
+
+            // Línea de radio r
+            if (r_px > 4) {
+                wCtx.strokeStyle = '#22c55e';
+                wCtx.lineWidth = 2;
+                wCtx.beginPath();
+                wCtx.moveTo(cx, cy);
+                wCtx.lineTo(cx + r_px, cy);
+                wCtx.stroke();
+
+                wCtx.fillStyle = '#22c55e';
+                wCtx.font = 'bold 12px sans-serif';
+                wCtx.fillText(`r = ${r_cm.toFixed(2)} cm`, cx + r_px / 2 - 28, cy - 7);
+            }
+
+            // Flecha tangencial del campo magnético B (regla de la mano derecha, antihorario)
+            if (r_px > 8 && I > 0) {
+                const bx = cx;
+                const by = cy - r_px;
+                const arrowLen = Math.min(55, Math.max(22, B_uT * 0.25));
+                wCtx.strokeStyle = '#38bdf8';
+                wCtx.fillStyle = '#38bdf8';
+                wCtx.lineWidth = 3;
+                wCtx.beginPath();
+                wCtx.moveTo(bx + arrowLen / 2, by);
+                wCtx.lineTo(bx - arrowLen / 2, by);
+                wCtx.stroke();
+
+                // Punta de flecha apuntando a la izquierda (sentido antihorario en la parte superior)
+                wCtx.beginPath();
+                wCtx.moveTo(bx - arrowLen / 2 - 4, by);
+                wCtx.lineTo(bx - arrowLen / 2 + 7, by - 6);
+                wCtx.lineTo(bx - arrowLen / 2 + 7, by + 6);
+                wCtx.closePath();
+                wCtx.fill();
+
+                wCtx.font = 'bold 12px sans-serif';
+                wCtx.fillText('B', bx - 4, by - 10);
+            }
+
+            // Punto central
+            wCtx.fillStyle = '#f8fafc';
+            wCtx.beginPath();
+            wCtx.arc(cx, cy, 3.5, 0, Math.PI * 2);
+            wCtx.fill();
+
+            // Etiqueta de radio R
+            wCtx.fillStyle = '#fde68a';
+            wCtx.font = 'bold 12px sans-serif';
+            wCtx.fillText(`R = ${R_cm.toFixed(2)} cm`, cx - 32, cy + R_px + 18);
+        }
+
+        function drawGraph(R_cm, I, r_cm) {
+            const w = graphCanvas.getBoundingClientRect().width;
+            const h = graphCanvas.getBoundingClientRect().height;
+            gCtx.clearRect(0, 0, w, h);
+
+            const padL = 56, padR = 24, padT = 50, padB = 42;
+            const plotW = w - padL - padR;
+            const plotH = h - padT - padB;
+
+            // Máximo de B para la configuración actual (en r = R)
+            const Bmax_T = (MU0 * I) / (2 * Math.PI * (R_cm / 100));
+            const Bmax_uT = Math.max(10, Bmax_T * 1e6 * 1.18);
+
+            const toX = r => padL + (r / MAX_R_EVAL) * plotW;
+            const toY = b_uT => padT + plotH - (b_uT / Bmax_uT) * plotH;
+
+            // Sombreado de la región interior del cable (0 <= r <= R)
+            gCtx.fillStyle = 'rgba(217, 119, 6, 0.14)';
+            gCtx.fillRect(toX(0), padT, toX(R_cm) - toX(0), plotH);
+
+            // Línea vertical punteada en r = R
+            gCtx.save();
+            gCtx.strokeStyle = 'rgba(253, 230, 138, 0.5)';
+            gCtx.setLineDash([5, 4]);
+            gCtx.lineWidth = 1.5;
+            gCtx.beginPath();
+            gCtx.moveTo(toX(R_cm), padT);
+            gCtx.lineTo(toX(R_cm), padT + plotH);
+            gCtx.stroke();
+            gCtx.restore();
+
+            // Cuadrícula horizontal
+            gCtx.strokeStyle = 'rgba(148, 163, 184, 0.15)';
+            gCtx.lineWidth = 1;
+            const yTicks = 4;
+            gCtx.fillStyle = '#94a3b8';
+            gCtx.font = '11px monospace';
+            gCtx.textAlign = 'right';
+            for (let i = 0; i <= yTicks; i++) {
+                const val = (Bmax_uT * i) / yTicks;
+                const y = toY(val);
+                gCtx.beginPath();
+                gCtx.moveTo(padL, y);
+                gCtx.lineTo(padL + plotW, y);
+                gCtx.stroke();
+                gCtx.fillText(val.toFixed(0), padL - 8, y + 4);
+            }
+
+            // Ejes principales
+            gCtx.strokeStyle = '#64748b';
+            gCtx.lineWidth = 1.5;
+            gCtx.beginPath();
+            gCtx.moveTo(padL, padT);
+            gCtx.lineTo(padL, padT + plotH);
+            gCtx.lineTo(padL + plotW, padT + plotH);
+            gCtx.stroke();
+
+            // Etiquetas del eje X
+            gCtx.textAlign = 'center';
+            for (let r = 0; r <= MAX_R_EVAL; r += 1) {
+                const x = toX(r);
+                gCtx.fillText(`${r}`, x, padT + plotH + 16);
+            }
+            gCtx.fillStyle = '#cbd5e1';
+            gCtx.font = '12px sans-serif';
+            gCtx.fillText('Radio r (cm)', padL + plotW / 2, padT + plotH + 34);
+
+            // Etiqueta del eje Y
+            gCtx.save();
+            gCtx.translate(16, padT + plotH / 2);
+            gCtx.rotate(-Math.PI / 2);
+            gCtx.textAlign = 'center';
+            gCtx.fillText('Campo Magnético B (µT)', 0, 0);
+            gCtx.restore();
+
+            // Curva B(r) para todos los radios posibles
+            gCtx.strokeStyle = '#38bdf8';
+            gCtx.lineWidth = 2.8;
+            gCtx.beginPath();
+            const steps = 200;
+            for (let i = 0; i <= steps; i++) {
+                const rv = (MAX_R_EVAL * i) / steps;
+                const { B } = calcPhysics(R_cm, I, rv);
+                const x = toX(rv);
+                const y = toY(B * 1e6);
+                if (i === 0) gCtx.moveTo(x, y);
+                else gCtx.lineTo(x, y);
+            }
+            gCtx.stroke();
+
+            // Etiqueta R en la línea vertical
+            gCtx.fillStyle = '#fde68a';
+            gCtx.font = 'bold 11px sans-serif';
+            gCtx.textAlign = 'center';
+            gCtx.fillText('r = R', toX(R_cm), padT - 8);
+
+            // Punto exacto en el valor elegido de r
+            const { B: B_sel } = calcPhysics(R_cm, I, r_cm);
+            const px = toX(r_cm);
+            const py = toY(B_sel * 1e6);
+
+            // Guía punteada hacia los ejes
+            gCtx.save();
+            gCtx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
+            gCtx.setLineDash([4, 4]);
+            gCtx.lineWidth = 1.2;
+            gCtx.beginPath();
+            gCtx.moveTo(px, padT + plotH);
+            gCtx.lineTo(px, py);
+            gCtx.lineTo(padL, py);
+            gCtx.stroke();
+            gCtx.restore();
+
+            // Punto rojo
+            gCtx.fillStyle = '#ef4444';
+            gCtx.strokeStyle = '#ffffff';
+            gCtx.lineWidth = 2;
+            gCtx.beginPath();
+            gCtx.arc(px, py, 6, 0, Math.PI * 2);
+            gCtx.fill();
+            gCtx.stroke();
+        }
+
+        function draw() {
+            const R_cm = parseFloat(sliderR.value);
+            const I = parseFloat(sliderI.value);
+            const r_cm = parseFloat(sliderr.value);
+
+            valR.textContent = `${R_cm.toFixed(2)} cm`;
+            valI.textContent = `${I.toFixed(1)} A`;
+            valr.textContent = `${r_cm.toFixed(2)} cm`;
+
+            const { B, Ienc, J_at_r } = calcPhysics(R_cm, I, r_cm);
+
+            readJ.textContent = formatJ(J_at_r);
+            readIenc.textContent = `${Ienc.toFixed(2)} A`;
+            readB.textContent = formatB(B);
+
+            if (r_cm < R_cm) {
+                readRegion.textContent = 'Interior del cable (r < R)';
+                readRegion.style.color = '#f59e0b';
+                readRegion.style.borderColor = '#d97706';
+            } else if (Math.abs(r_cm - R_cm) < 0.001) {
+                readRegion.textContent = 'Superficie del cable (r = R — Máximo B)';
+                readRegion.style.color = '#fde68a';
+                readRegion.style.borderColor = '#eab308';
+            } else {
+                readRegion.textContent = 'Exterior del cable (r > R)';
+                readRegion.style.color = '#38bdf8';
+                readRegion.style.borderColor = '#38bdf8';
+            }
+
+            drawWire(R_cm, I, r_cm, B * 1e6);
+            drawGraph(R_cm, I, r_cm);
+        }
+
+        resize();
+    </script>
+</body>
+</html>

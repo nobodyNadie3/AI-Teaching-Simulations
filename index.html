@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mis simulaciones de Física</title>
+    <title>Simulaciones de magnetismo e inducción</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
@@ -108,6 +108,7 @@
             z-index: 5;
             max-width: 820px;
             margin: 48px auto 150px;
+            counter-reset: modulo;
             padding: 28px 28px 36px;
         }
 
@@ -162,7 +163,8 @@
         }
 
         .simulacion::before {
-            content: "[ MODULO ]";
+            counter-increment: modulo;
+            content: "[ " counter(modulo) " ]";
             position: absolute;
             top: -12px;
             left: 16px;
@@ -199,6 +201,13 @@
             border-bottom: 1px dashed rgba(255, 70, 70, 0.55);
             padding-bottom: 2px;
             transition: color 0.15s ease, text-shadow 0.15s ease, border-color 0.15s ease;
+        }
+
+        /* El enlace se estira para que toda la tarjeta sea clicable */
+        .simulacion a::after {
+            content: "";
+            position: absolute;
+            inset: 0;
         }
 
         a:hover {
@@ -263,13 +272,20 @@
 
     <main class="container">
         <header class="crt-frame">
-            <h1>Simulaciones de Física</h1>
+            <h1>Simulaciones de magnetismo e inducción</h1>
             <p class="subtitle">Selecciona la simulación que quieres explorar:</p>
         </header>
 
         <div class="simulacion">
             <h2>Carga en movimiento</h2>
             <a href="simulacion_carga_movil.html">
+                Abrir simulación →
+            </a>
+        </div>
+
+        <div class="simulacion">
+            <h2>Regla de la mano derecha</h2>
+            <a href="simulacion_mano_derecha-v4.html">
                 Abrir simulación →
             </a>
         </div>

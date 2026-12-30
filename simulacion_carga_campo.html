@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulación: Carga en un campo magnético</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-black: #000000;
+            --red-bright: #ff1e1e;
+            --red-mid: #a80d0d;
+            --red-dark: #2a0404;
+            --cyan-glow: #00b7ff;
+            --teal-glow: #00e5d4;
+            --green-vel: #22c55e;
+            --stripe-size: 24px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            height: 100vh;
+            background-color: var(--bg-black);
+            color: var(--red-bright);
+            font-family: 'VT323', 'Courier New', monospace;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            padding: 0 var(--stripe-size);
+        }
+
+        body::before,
+        body::after {
+            content: "";
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            width: var(--stripe-size);
+            z-index: 20;
+            pointer-events: none;
+            background: repeating-linear-gradient(
+                -45deg,
+                #180202 0px,
+                #180202 7px,
+                #8f0909 7px,
+                #8f0909 14px,
+                #ff1a1a 14px,
+                #ff1a1a 18px,
+                #3a0404 18px,
+                #3a0404 26px
+            );
+            box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.85);
+        }
+
+        body::before {
+            left: 0;
+            border-right: 2px solid #5c0606;
+        }
+
+        body::after {
+            right: 0;
+            border-left: 2px solid #5c0606;
+        }
+
+        .scanlines {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 15;
+            background: repeating-linear-gradient(
+                to bottom,
+                rgba(0, 0, 0, 0) 0px,
+                rgba(0, 0, 0, 0) 2px,
+                rgba(0, 0, 0, 0.24) 3px,
+                rgba(0, 0, 0, 0.24) 4px
+            );
+        }
+
+        .ribbons-bg {
+            position: fixed;
+            left: var(--stripe-size);
+            right: var(--stripe-size);
+            bottom: 0;
+            height: 28vh;
+            min-height: 140px;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+            opacity: 0.72;
+        }
+
+        .ribbons-bg svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        header {
+            position: relative;
+            z-index: 5;
+            border-bottom: 2px solid #7f0a0a;
+            background: rgba(12, 2, 2, 0.92);
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 16px rgba(255, 20, 20, 0.16);
+        }
+
+        header h1 {
+            font-family: 'Press Start 2P', 'Courier New', monospace;
+            font-size: clamp(0.76rem, 1.7vw, 1.1rem);
+            color: var(--red-bright);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-shadow: 0 0 10px rgba(255, 26, 26, 0.55);
+        }
+
+        header span {
+            font-size: 1.25rem;
+            color: #ff6b6b;
+        }
+
+        .main-container {
+            position: relative;
+            z-index: 5;
+            flex: 1;
+            display: flex;
+            min-height: 0;
+            padding: 16px;
+            gap: 16px;
+        }
+
+        .canvas-panel {
+            flex: 1;
+            border: 3px solid #7f0a0a;
+            background:
+                repeating-linear-gradient(
+                    to bottom,
+                    rgba(140, 10, 10, 0.08) 0px,
+                    rgba(140, 10, 10, 0.08) 2px,
+                    rgba(5, 0, 0, 0.9) 2px,
+                    rgba(5, 0, 0, 0.9) 6px
+                );
+            box-shadow:
+                inset 0 0 36px rgba(120, 0, 0, 0.24),
+                0 0 20px rgba(255, 20, 20, 0.14);
+            position: relative;
+            min-width: 0;
+        }
+
+        #simCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .side-panel {
+            width: 350px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+        }
+
+        .crt-box {
+            position: relative;
+            background: rgba(8, 2, 2, 0.92);
+            border: 2px solid #7a0909;
+            padding: 16px 14px 12px;
+            box-shadow:
+                inset 0 0 20px rgba(130, 0, 0, 0.2),
+                0 4px 14px rgba(0, 0, 0, 0.7);
+        }
+
+        .crt-box::before {
+            content: attr(data-label);
+            position: absolute;
+            top: -10px;
+            left: 12px;
+            background: #000;
+            color: #d11919;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.54rem;
+            padding: 2px 6px;
+            border: 1px solid #7a0909;
+        }
+
+        .slider-row {
+            margin-bottom: 12px;
+        }
+
+        .slider-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.2rem;
+            color: #ff7a7a;
+            margin-bottom: 3px;
+        }
+
+        .slider-val {
+            color: #ffffff;
+            font-size: 1.28rem;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: #ff1e1e;
+            cursor: pointer;
+        }
+
+        .toggle-row {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .toggle-btn {
+            width: 100%;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.6rem;
+            padding: 10px;
+            background: #140202;
+            color: #c98888;
+            border: 2px solid #6b0a0a;
+            cursor: pointer;
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.14s ease;
+        }
+
+        .toggle-btn.active {
+            background: #2b0505;
+            color: #ffffff;
+            border-color: #ff1e1e;
+            box-shadow: 0 0 12px rgba(255, 30, 30, 0.45);
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        button.action-btn {
+            flex: 1;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.56rem;
+            padding: 9px 6px;
+            background: #1d0404;
+            color: var(--red-bright);
+            border: 2px solid #9e0c0c;
+            cursor: pointer;
+        }
+
+        button.action-btn:hover {
+            background: #ff1e1e;
+            color: #000;
+        }
+
+        .conv-list {
+            font-size: 1.15rem;
+            line-height: 1.45;
+            color: #fca5a5;
+        }
+
+        .conv-list strong {
+            color: #ffffff;
+        }
+
+        .readout-line {
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.25rem;
+            padding: 4px 0;
+            border-bottom: 1px dashed #3d0808;
+        }
+
+        .readout-line:last-child {
+            border-bottom: none;
+        }
+
+        @media (max-width: 900px) {
+            body {
+                overflow-y: auto;
+                height: auto;
+            }
+            .main-container {
+                flex-direction: column;
+            }
+            .canvas-panel {
+                height: 440px;
+            }
+            .side-panel {
+                width: 100%;
+            }
+        }
+    
+        button.action-btn:disabled, input:disabled { opacity: 0.4; cursor: not-allowed; }
+        button.action-btn:disabled:hover { background: #1d0404; color: var(--red-bright); }
+        button.launch { font-size: 0.8rem; padding: 14px; width: 100%; }
+        .side-panel { padding-top: 10px; }
+        .side-panel .crt-box { flex-shrink: 0; }
+        @media (max-width: 900px) { .canvas-panel { flex: none; } }
+    </style>
+</head>
+<body>
+    <div class="scanlines" aria-hidden="true"></div>
+
+    <div class="ribbons-bg" aria-hidden="true">
+        <svg viewBox="0 0 1440 300" preserveAspectRatio="none">
+            <defs>
+                <linearGradient id="ribbonRed" x1="0%" y1="100%" x2="85%" y2="10%">
+                    <stop offset="0%" stop-color="#ff0000" stop-opacity="0.85" />
+                    <stop offset="50%" stop-color="#8c0000" stop-opacity="0.45" />
+                    <stop offset="100%" stop-color="#140000" stop-opacity="0" />
+                </linearGradient>
+                <linearGradient id="ribbonTeal" x1="15%" y1="90%" x2="100%" y2="20%">
+                    <stop offset="0%" stop-color="#9e3b24" stop-opacity="0.25" />
+                    <stop offset="50%" stop-color="#00b4a8" stop-opacity="0.58" />
+                    <stop offset="100%" stop-color="#00a8ff" stop-opacity="0.78" />
+                </linearGradient>
+            </defs>
+            <path d="M-40,300 C120,100 280,60 460,190 C640,310 800,250 1000,210 L1000,300 Z" fill="url(#ribbonRed)" />
+            <path d="M180,300 C400,220 620,130 880,215 C1100,285 1280,120 1480,95 L1480,300 Z" fill="url(#ribbonTeal)" />
+        </svg>
+    </div>
+
+        <header>
+        <h1>Carga en un campo magnético</h1>
+        <span>r = m v / (|q| B) · Movimiento circular</span>
+    </header>
+
+    <main class="main-container">
+        <section class="canvas-panel"><canvas id="simCanvas"></canvas></section>
+        <aside class="side-panel">
+            <div class="crt-box" data-label="CAMPO Y PARTÍCULA">
+                <div class="slider-row">
+                    <div class="slider-label"><span>Carga (q)</span><span class="slider-val" id="valQ"></span></div>
+                    <input type="range" id="sliderQ" min="-5" max="5" step="1" value="1" aria-label="Carga (q)">
+                </div>
+                <div class="slider-row">
+                    <div class="slider-label"><span>Campo (B)</span><span class="slider-val" id="valB"></span></div>
+                    <input type="range" id="sliderB" min="-0.5" max="0.5" step="0.01" value="0.1" aria-label="Campo (B)">
+                </div>
+                <div class="slider-row">
+                    <div class="slider-label"><span>Velocidad (v)</span><span class="slider-val" id="valV"></span></div>
+                    <input type="range" id="sliderV" min="0.2" max="2" step="0.1" value="1" aria-label="Velocidad (v)">
+                </div>
+                <div class="slider-row">
+                    <div class="slider-label"><span>Masa (m)</span><span class="slider-val" id="valM"></span></div>
+                    <input type="range" id="sliderM" min="1.007276" max="20.007276" step="1" value="1.007276" aria-label="Masa (m)">
+                </div>
+                <div class="btn-row">
+                    <button class="action-btn" id="btnFlipB">INVERTIR B</button>
+                    <button class="action-btn" id="btnFlipQ">CAMBIAR SIGNO q</button>
+                </div>
+                <div class="btn-row"><button class="action-btn launch" id="btnLaunch">LANZAR ▶</button></div>
+                <div class="btn-row"><button class="action-btn" id="btnReset">REINICIAR</button></div>
+            </div>
+            <div class="crt-box" data-label="VISIBILIDAD">
+                <div class="toggle-row">
+                    <button class="toggle-btn active" id="toggleTrail"><span>ESTELA</span><span>ON</span></button>
+                    <button class="toggle-btn active" id="toggleRadius"><span>RADIO DE GIRO</span><span>ON</span></button>
+                </div>
+            </div>
+            <div class="crt-box" data-label="CONVENIO">
+                <div class="conv-list">
+                    <div><strong style="color:#22c55e">v</strong> → Velocidad</div>
+                    <div><strong style="color:#ff1e1e">F</strong> → Fuerza magnética, F = q (v × B)</div>
+                    <div><strong>⊙</strong> Campo saliente · <strong>⊗</strong> entrante</div>
+                </div>
+            </div>
+            <div class="crt-box" data-label="ESTADO">
+                <div class="readout-line"><span>Fase:</span><strong id="readPhase"></strong></div>
+                <div class="readout-line"><span>Radio r:</span><strong id="readR"></strong></div>
+                <div class="readout-line"><span>Fuerza |F|:</span><strong id="readF"></strong></div>
+                <div class="readout-line"><span>Giro:</span><strong id="readTurn"></strong></div>
+                <div class="readout-line"><span>Tiempo real:</span><strong id="readT"></strong></div>
+                <div class="readout-line"><span>Cámara lenta:</span><strong id="readSlow"></strong></div>
+            </div>
+        </aside>
+    </main>
+
+    <script>
+    'use strict';
+    const E = 1.602176634e-19;      // C
+    const U = 1.66053906660e-27;    // kg
+    const X0 = -0.12;               // posición inicial (m); el campo empieza en x = 0
+    const BASE_RATE = 0.12e-6;      // segundos simulados por segundo de pantalla
+
+    const $ = id => document.getElementById(id);
+    const canvas = $('simCanvas'), ctx = canvas.getContext('2d');
+    const sliders = ['sliderQ', 'sliderB', 'sliderV', 'sliderM'].map($);
+
+    let W = 0, H = 0, ppm = 1, bx = 0;
+    let t = 0, running = false, launched = false, finished = false, last = null;
+    const show = { toggleTrail: true, toggleRadius: true };
+
+    function params() {
+        const [q, B, v, m] = sliders.map(s => parseFloat(s.value));
+        return { qe: q, q: q * E, B: Math.abs(B) < 0.005 ? 0 : B, v: v * 1e6, mu: m, m: m * U };
+    }
+
+    // Solución exacta. Coordenadas en metros, eje Y hacia ARRIBA.
+    function state(p, time) {
+        const t0 = -X0 / p.v;                 // instante de entrada en el campo
+        const w = p.q * p.B / p.m;            // frecuencia angular con signo
+        if (time < t0 || w === 0) {
+            return { x: X0 + p.v * time, y: 0, vx: p.v, vy: 0, inField: time >= t0, turning: false };
+        }
+        const R = p.v / w;                    // radio con signo
+        const half = Math.PI / Math.abs(w);   // media vuelta
+        const tau = time - t0;
+        if (tau <= half) {
+            const a = w * tau;
+            return { x: R * Math.sin(a), y: -R * (1 - Math.cos(a)),
+                     vx: p.v * Math.cos(a), vy: -p.v * Math.sin(a),
+                     inField: true, turning: true, cx: 0, cy: -R };
+        }
+        return { x: -p.v * (tau - half), y: -2 * R, vx: -p.v, vy: 0, inField: false, turning: false };
+    }
+
+    // Cámara lenta: dentro del campo, la media vuelta dura al menos 1,5 s en pantalla
+    function rate(p, s) {
+        const w = Math.abs(p.q * p.B / p.m);
+        return s.turning ? Math.min(BASE_RATE, Math.PI / w / 1.5) : BASE_RATE;
+    }
+
+    const sx = x => bx + x * ppm;
+    const sy = y => H / 2 - y * ppm;
+
+    function resize() {
+        const dpr = window.devicePixelRatio || 1;
+        const r = canvas.getBoundingClientRect();
+        W = r.width; H = r.height;
+        canvas.width = W * dpr; canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ppm = Math.min(H / 0.50, W / 0.45);
+        bx = W * 0.35;
+    }
+
+    function drawField(B) {
+        ctx.save();
+        ctx.setLineDash([8, 6]);
+        ctx.strokeStyle = '#7f0a0a'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(bx, 0); ctx.lineTo(bx, H); ctx.stroke();
+        ctx.setLineDash([]);
+        if (B !== 0) {
+            const out = B > 0;
+            ctx.globalAlpha = Math.min(0.45, 0.25 + Math.abs(B) * 0.5);
+            ctx.strokeStyle = ctx.fillStyle = out ? '#00e5d4' : '#ff4d4d';
+            ctx.lineWidth = 1.6;
+            for (let x = bx + 32; x < W; x += 64) {
+                for (let y = 32; y < H; y += 64) {
+                    ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.stroke();
+                    ctx.beginPath();
+                    if (out) { ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.fill(); }
+                    else {
+                        ctx.moveTo(x - 5, y - 5); ctx.lineTo(x + 5, y + 5);
+                        ctx.moveTo(x + 5, y - 5); ctx.lineTo(x - 5, y + 5); ctx.stroke();
+                    }
+                }
+            }
+        }
+        ctx.restore();
+    }
+
+    function drawScale() {
+        const len = 0.10 * ppm, x = 16, y = H - 18;
+        ctx.save();
+        ctx.strokeStyle = ctx.fillStyle = '#fca5a5'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x, y - 5); ctx.lineTo(x, y + 5); ctx.moveTo(x, y); ctx.lineTo(x + len, y);
+        ctx.moveTo(x + len, y - 5); ctx.lineTo(x + len, y + 5); ctx.stroke();
+        ctx.font = '20px VT323, monospace'; ctx.textAlign = 'center';
+        ctx.fillText('10 cm', x + len / 2, y - 7);
+        ctx.restore();
+    }
+
+    function drawArrow(x1, y1, x2, y2, color, label, width) {
+        const a = Math.atan2(y2 - y1, x2 - x1), h = 14;
+        ctx.save();
+        ctx.strokeStyle = ctx.fillStyle = color;
+        ctx.lineWidth = width; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - h * Math.cos(a - Math.PI / 6), y2 - h * Math.sin(a - Math.PI / 6));
+        ctx.lineTo(x2 - h * Math.cos(a + Math.PI / 6), y2 - h * Math.sin(a + Math.PI / 6));
+        ctx.closePath(); ctx.fill();
+        ctx.font = 'bold 18px "Press Start 2P", monospace';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(label, x2 + 18 * Math.cos(a), y2 + 18 * Math.sin(a));
+        ctx.restore();
+    }
+
+    function drawCharge(cx, cy, q) {
+        const r = 18;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = q > 0 ? 'rgba(255,30,30,0.7)' : q < 0 ? 'rgba(37,99,235,0.75)' : 'rgba(148,163,184,0.4)';
+        ctx.fillStyle = q > 0 ? '#ef4444' : q < 0 ? '#2563eb' : '#475569';
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.shadowBlur = 0; ctx.lineWidth = 4; ctx.lineCap = 'round';
+        if (q !== 0) {
+            ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(7, 0);
+            if (q > 0) { ctx.moveTo(0, -7); ctx.lineTo(0, 7); }
+            ctx.stroke();
+        } else {
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 16px monospace';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('0', 0, 1);
+        }
+        ctx.restore();
+    }
+
+    const num = (x, d) => x.toFixed(d).replace('.', ',');
+    const signed = (x, d) => (x > 0 ? '+' : '') + num(x, d);
+    function radiusText(r) {
+        if (!isFinite(r)) return '∞ (recta)';
+        return r >= 1 ? num(r, 2) + ' m' : num(r * 100, 2) + ' cm';
+    }
+
+    function updateText(p, s) {
+        $('valQ').textContent = `${signed(p.qe, 0)} e (${p.qe > 0 ? 'Positiva' : p.qe < 0 ? 'Negativa' : 'Neutra'})`;
+        $('valB').textContent = `${signed(p.B, 2)} T (${p.B > 0 ? 'Saliente' : p.B < 0 ? 'Entrante' : 'Nulo'})`;
+        $('valV').textContent = `${num(p.v / 1e6, 1)}·10⁶ m/s`;
+        $('valM').textContent = `${num(p.mu, 3)} u${p.mu < 1.5 ? ' (protón)' : ''}`;
+        const force = Math.abs(p.q) * p.v * Math.abs(p.B);
+        const r = force === 0 ? Infinity : p.m * p.v / Math.abs(p.q * p.B);
+        $('readR').textContent = radiusText(r);
+        $('readF').textContent = s.inField && force ? force.toExponential(2).replace('.', ',') + ' N' : '0 N';
+        $('readTurn').textContent = force === 0 ? 'Sin giro' : p.q * p.B > 0 ? 'Horario ↻' : 'Antihorario ↺';
+        $('readT').textContent = num(t * 1e6, 3) + ' µs';
+        $('readSlow').textContent = '×' + Math.round(1 / rate(p, s)).toLocaleString('es-ES');
+        $('readPhase').textContent = !launched ? 'En reposo' : finished ? 'Terminado'
+            : s.turning ? 'Girando en el campo' : s.inField ? 'En el campo (recta)' : s.vx > 0 ? 'Acercándose' : 'Fuera del campo';
+    }
+
+    function render(now) {
+        const p = params();
+        const dt = last === null ? 0 : Math.min(0.05, (now - last) / 1000);
+        last = now;
+        if (running) {
+            t += dt * rate(p, state(p, t));
+            const n = state(p, t), X = sx(n.x), Y = sy(n.y);
+            // termina al salir de la pantalla (un giro puede volver a entrar en ella)
+            const away = X < -40 || (!n.turning && (X > W + 40 || Y < -40 || Y > H + 40));
+            const huge = n.turning && p.m * p.v / Math.abs(p.q * p.B) * ppm > H + W
+                         && (X > W + 40 || Y < -40 || Y > H + 40);
+            if (away || huge) { running = false; finished = true; }
+        }
+        const s = state(p, t);
+        const X = sx(s.x), Y = sy(s.y);
+
+        ctx.clearRect(0, 0, W, H);
+        drawField(p.B);
+        drawScale();
+
+        if (show.toggleTrail && launched) {
+            ctx.save();
+            ctx.strokeStyle = p.qe > 0 ? '#ff8a8a' : p.qe < 0 ? '#7db0ff' : '#94a3b8';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            const t0 = -X0 / p.v, w = Math.abs(p.q * p.B / p.m);
+            ctx.moveTo(sx(X0), sy(0));
+            if (t > t0) {
+                ctx.lineTo(sx(0), sy(0));
+                const end = w ? Math.min(t, t0 + Math.PI / w) : t;
+                for (let i = 1; i <= 240; i++) {
+                    const k = state(p, t0 + (end - t0) * i / 240);
+                    ctx.lineTo(sx(k.x), sy(k.y));
+                }
+            }
+            ctx.lineTo(X, Y);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        if (show.toggleRadius && s.turning) {
+            const CX = sx(s.cx), CY = sy(s.cy);
+            ctx.save();
+            ctx.setLineDash([5, 5]); ctx.strokeStyle = ctx.fillStyle = '#fca5a5'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(X, Y); ctx.stroke();
+            ctx.beginPath(); ctx.arc(CX, CY, 4, 0, Math.PI * 2); ctx.fill();
+            ctx.font = '22px VT323, monospace'; ctx.textAlign = 'right';
+            ctx.fillText('r = ' + radiusText(p.m * p.v / Math.abs(p.q * p.B)), Math.max(CX - 10, ctx.measureText('r = ' + radiusText(p.m * p.v / Math.abs(p.q * p.B))).width + 8), CY - 16);
+            ctx.restore();
+        }
+
+        drawCharge(X, Y, p.qe);
+
+        // Flechas desde el borde de la partícula (pantalla: Y hacia abajo)
+        if (launched) {
+            const ux = s.vx / p.v, uy = -s.vy / p.v;
+            drawArrow(X + ux * 20, Y + uy * 20, X + ux * 80, Y + uy * 80, '#22c55e', 'v', 4.5);
+        }
+        if (s.turning) {
+            // F = q (v × B) = q (vy B, -vx B)
+            const Fx = p.q * s.vy * p.B, Fy = -p.q * s.vx * p.B;
+            const F = Math.hypot(Fx, Fy);
+            const ux = Fx / F, uy = -Fy / F;
+            drawArrow(X + ux * 20, Y + uy * 20, X + ux * 90, Y + uy * 90, '#ff1e1e', 'F', 5);
+        }
+
+        updateText(p, s);
+        requestAnimationFrame(render);
+    }
+
+    function lock(on) {
+        [...sliders, $('btnFlipB'), $('btnFlipQ'), $('btnLaunch')].forEach(el => el.disabled = on);
+    }
+    $('btnLaunch').addEventListener('click', () => { t = 0; launched = running = true; finished = false; lock(true); });
+    $('btnReset').addEventListener('click', () => { t = 0; launched = running = finished = false; lock(false); });
+    $('btnFlipB').addEventListener('click', () => { $('sliderB').value = -parseFloat($('sliderB').value); });
+    $('btnFlipQ').addEventListener('click', () => { $('sliderQ').value = -parseFloat($('sliderQ').value); });
+    Object.keys(show).forEach(id => $(id).addEventListener('click', () => {
+        show[id] = !show[id];
+        $(id).classList.toggle('active', show[id]);
+        $(id).lastElementChild.textContent = show[id] ? 'ON' : 'OFF';
+    }));
+    window.addEventListener('resize', resize);
+    resize();
+    requestAnimationFrame(render);
+    </script>
+</body>
+</html>

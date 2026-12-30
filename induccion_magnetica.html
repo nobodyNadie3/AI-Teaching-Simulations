@@ -3,152 +3,195 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulación 3D: Inducción Electromagnética (Ley de Faraday)</title>
+    <title>Simulación 3D: Inducción electromagnética</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-dark: #0f172a;
-            --panel-bg: #1e293b;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --accent-blue: #38bdf8;
-            --accent-red: #ef4444;
-            --accent-green: #22c55e;
-            --accent-yellow: #eab308;
-            --border-color: #334155;
+            --bg-black: #000000;
+            --red-bright: #ff1e1e;
+            --red-mid: #a80d0d;
+            --red-dark: #2a0404;
+            --cyan-glow: #00b7ff;
+            --teal-glow: #00e5d4;
+            --green-vel: #22c55e;
+            --stripe-size: 24px;
         }
 
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
         }
 
         body {
-            background-color: var(--bg-dark);
-            color: var(--text-main);
+            height: 100vh;
+            background-color: var(--bg-black);
+            color: var(--red-bright);
+            font-family: 'VT323', 'Courier New', monospace;
+            position: relative;
+            overflow: hidden;
             display: flex;
             flex-direction: column;
-            height: 100vh;
+            padding: 0 var(--stripe-size);
+        }
+
+        body::before,
+        body::after {
+            content: "";
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            width: var(--stripe-size);
+            z-index: 20;
+            pointer-events: none;
+            background: repeating-linear-gradient(
+                -45deg,
+                #180202 0px,
+                #180202 7px,
+                #8f0909 7px,
+                #8f0909 14px,
+                #ff1a1a 14px,
+                #ff1a1a 18px,
+                #3a0404 18px,
+                #3a0404 26px
+            );
+            box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.85);
+        }
+
+        body::before {
+            left: 0;
+            border-right: 2px solid #5c0606;
+        }
+
+        body::after {
+            right: 0;
+            border-left: 2px solid #5c0606;
+        }
+
+        .scanlines {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 15;
+            background: repeating-linear-gradient(
+                to bottom,
+                rgba(0, 0, 0, 0) 0px,
+                rgba(0, 0, 0, 0) 2px,
+                rgba(0, 0, 0, 0.24) 3px,
+                rgba(0, 0, 0, 0.24) 4px
+            );
+        }
+
+        .ribbons-bg {
+            position: fixed;
+            left: var(--stripe-size);
+            right: var(--stripe-size);
+            bottom: 0;
+            height: 28vh;
+            min-height: 140px;
+            pointer-events: none;
+            z-index: 1;
             overflow: hidden;
+            opacity: 0.72;
+        }
+
+        .ribbons-bg svg {
+            width: 100%;
+            height: 100%;
+            display: block;
         }
 
         header {
-            background-color: var(--panel-bg);
-            padding: 12px 24px;
-            border-bottom: 1px solid var(--border-color);
+            position: relative;
+            z-index: 5;
+            border-bottom: 2px solid #7f0a0a;
+            background: rgba(12, 2, 2, 0.92);
+            padding: 12px 20px;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            box-shadow: 0 2px 16px rgba(255, 20, 20, 0.16);
         }
 
         header h1 {
-            font-size: 1.25rem;
-            font-weight: 600;
-            color: var(--text-main);
+            font-family: 'Press Start 2P', 'Courier New', monospace;
+            font-size: clamp(0.76rem, 1.7vw, 1.1rem);
+            color: var(--red-bright);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-shadow: 0 0 10px rgba(255, 26, 26, 0.55);
         }
 
         header span {
-            font-size: 0.85rem;
-            color: var(--text-muted);
+            font-size: 1.25rem;
+            color: #ff6b6b;
         }
 
         .main-container {
-            display: flex;
+            position: relative;
+            z-index: 5;
             flex: 1;
-            overflow: hidden;
+            display: flex;
+            min-height: 0;
+            padding: 16px;
+            gap: 16px;
         }
 
-        .viewport-area {
+        .canvas-panel {
             flex: 1;
-            display: flex;
-            flex-direction: column;
+            border: 3px solid #7f0a0a;
+            background:
+                repeating-linear-gradient(
+                    to bottom,
+                    rgba(140, 10, 10, 0.08) 0px,
+                    rgba(140, 10, 10, 0.08) 2px,
+                    rgba(5, 0, 0, 0.9) 2px,
+                    rgba(5, 0, 0, 0.9) 6px
+                );
+            box-shadow:
+                inset 0 0 36px rgba(120, 0, 0, 0.24),
+                0 0 20px rgba(255, 20, 20, 0.14);
             position: relative;
-            background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+            min-width: 0;
         }
 
         #simCanvas {
             width: 100%;
-            flex: 1;
-            cursor: grab;
+            height: 100%;
+            display: block;
         }
 
-        #simCanvas:active {
-            cursor: grabbing;
-        }
-
-        .overlay-info {
-            position: absolute;
-            top: 16px;
-            left: 16px;
-            background: rgba(15, 23, 42, 0.8);
-            backdrop-filter: blur(6px);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 12px 16px;
-            font-size: 0.85rem;
-            pointer-events: none;
-        }
-
-        .legend-item {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 4px;
-        }
-
-        .legend-color {
-            width: 12px;
-            height: 12px;
-            border-radius: 2px;
-        }
-
-        .graph-container {
-            height: 180px;
-            background-color: #0b1120;
-            border-top: 1px solid var(--border-color);
-            padding: 8px 16px;
+        .side-panel {
+            width: 350px;
             display: flex;
             flex-direction: column;
-        }
-
-        .graph-header {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            margin-bottom: 4px;
-        }
-
-        #graphCanvas {
-            width: 100%;
-            flex: 1;
-        }
-
-        .controls-panel {
-            width: 340px;
-            background-color: var(--panel-bg);
-            border-left: 1px solid var(--border-color);
-            padding: 20px;
+            gap: 12px;
             overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
         }
 
-        .control-group {
-            background: rgba(15, 23, 42, 0.4);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 14px;
+        .crt-box {
+            position: relative;
+            background: rgba(8, 2, 2, 0.92);
+            border: 2px solid #7a0909;
+            padding: 16px 14px 12px;
+            box-shadow:
+                inset 0 0 20px rgba(130, 0, 0, 0.2),
+                0 4px 14px rgba(0, 0, 0, 0.7);
         }
 
-        .control-group h2 {
-            font-size: 0.9rem;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: var(--accent-blue);
-            margin-bottom: 12px;
+        .crt-box::before {
+            content: attr(data-label);
+            position: absolute;
+            top: -10px;
+            left: 12px;
+            background: #000;
+            color: #d11919;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.54rem;
+            padding: 2px 6px;
+            border: 1px solid #7a0909;
         }
 
         .slider-row {
@@ -162,190 +205,219 @@
         .slider-label {
             display: flex;
             justify-content: space-between;
-            font-size: 0.85rem;
-            margin-bottom: 6px;
+            font-size: 1.2rem;
+            color: #ff7a7a;
+            margin-bottom: 3px;
         }
 
         .slider-val {
-            font-family: monospace;
-            font-weight: 600;
-            color: var(--accent-blue);
+            color: #ffffff;
+            font-size: 1.28rem;
         }
 
         input[type="range"] {
             width: 100%;
-            accent-color: var(--accent-blue);
+            accent-color: #ff1e1e;
             cursor: pointer;
         }
 
-        .readout-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
+        .toggle-row {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
         }
 
-        .readout-box {
-            background: #0f172a;
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
+        .toggle-btn {
+            width: 100%;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.6rem;
             padding: 10px;
-            text-align: center;
+            background: #140202;
+            color: #c98888;
+            border: 2px solid #6b0a0a;
+            cursor: pointer;
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.14s ease;
         }
 
-        .readout-title {
-            font-size: 0.72rem;
-            color: var(--text-muted);
-            margin-bottom: 4px;
-        }
-
-        .readout-value {
-            font-size: 1.05rem;
-            font-family: monospace;
-            font-weight: bold;
+        .toggle-btn.active {
+            background: #2b0505;
+            color: #ffffff;
+            border-color: #ff1e1e;
+            box-shadow: 0 0 12px rgba(255, 30, 30, 0.45);
         }
 
         .btn-row {
             display: flex;
             gap: 8px;
-        }
-
-        button {
-            flex: 1;
-            padding: 8px 12px;
-            border: none;
-            border-radius: 6px;
-            font-size: 0.85rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: opacity 0.2s;
-            background-color: var(--accent-blue);
-            color: #0f172a;
-        }
-
-        button.secondary {
-            background-color: #334155;
-            color: var(--text-main);
-        }
-
-        button:hover {
-            opacity: 0.9;
-        }
-
-        .current-badge {
-            display: inline-block;
-            padding: 6px 10px;
-            border-radius: 6px;
-            font-size: 0.85rem;
-            font-weight: 600;
-            text-align: center;
-            width: 100%;
             margin-top: 8px;
-            background: #0f172a;
-            border: 1px solid var(--border-color);
         }
 
-        .hint {
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            line-height: 1.4;
+        button.action-btn {
+            flex: 1;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.56rem;
+            padding: 9px 6px;
+            background: #1d0404;
+            color: var(--red-bright);
+            border: 2px solid #9e0c0c;
+            cursor: pointer;
         }
+
+        button.action-btn:hover {
+            background: #ff1e1e;
+            color: #000;
+        }
+
+        .conv-list {
+            font-size: 1.15rem;
+            line-height: 1.45;
+            color: #fca5a5;
+        }
+
+        .conv-list strong {
+            color: #ffffff;
+        }
+
+        .readout-line {
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.25rem;
+            padding: 4px 0;
+            border-bottom: 1px dashed #3d0808;
+        }
+
+        .readout-line:last-child {
+            border-bottom: none;
+        }
+
+        @media (max-width: 900px) {
+            body {
+                overflow-y: auto;
+                height: auto;
+            }
+            .main-container {
+                flex-direction: column;
+            }
+            .canvas-panel {
+                height: 440px;
+            }
+            .side-panel {
+                width: 100%;
+            }
+        }
+    
+        .canvas-panel { display: flex; flex-direction: column; }
+        .plots { flex: 1; display: flex; min-height: 0; }
+        .plot { flex: 1; position: relative; min-width: 0; min-height: 0; }
+        .plot + .plot { border-left: 2px solid #7a0909; }
+        .plot canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+        .plot-title { position: absolute; z-index: 1; top: 10px; left: 10px; font-family: 'Press Start 2P', monospace; font-size: 0.54rem; color: #d11919; background: #000; border: 1px solid #7a0909; padding: 4px 6px; pointer-events: none; }
+        .legend-bar { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 8px 14px; border-top: 2px solid #7a0909; font-size: 1.1rem; color: #fca5a5; }
+        .side-panel { padding-top: 10px; }
+        .side-panel .crt-box { flex-shrink: 0; }
+        .region-badge { margin-top: 8px; padding: 6px; text-align: center; font-size: 1.2rem; border: 1px solid #7a0909; }
+        @media (max-width: 900px) {
+            header { flex-direction: column; gap: 6px; text-align: center; }
+            .canvas-panel { flex: none; height: auto; }
+            .plots { flex-direction: column; }
+            .plot { flex: none; height: 340px; }
+            .plot + .plot { border-left: 0; border-top: 2px solid #7a0909; }
+        }
+    
+        .view { flex: 1; min-height: 0; position: relative; }
+        #simCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
+        #simCanvas:active { cursor: grabbing; }
+        .graph { height: 190px; flex: none; display: flex; flex-direction: column; border-top: 2px solid #7a0909; padding: 6px 12px; background: rgba(5, 0, 0, 0.82); }
+        .graph-header { display: flex; justify-content: space-between; gap: 8px; font-size: 1.15rem; color: #ff7a7a; }
+        .graph div.g { flex: 1; min-height: 0; position: relative; }
+        #graphCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+        @media (max-width: 900px) { .view { flex: none; height: 380px; } }
     </style>
 </head>
 <body>
+    <div class="scanlines" aria-hidden="true"></div>
 
-    <header>
-        <h1>Simulación 3D: Inducción Electromagnética (Ley de Faraday-Lenz)</h1>
-        <span>Perspectiva Caballera Interactiva</span>
+    <div class="ribbons-bg" aria-hidden="true">
+        <svg viewBox="0 0 1440 300" preserveAspectRatio="none">
+            <defs>
+                <linearGradient id="ribbonRed" x1="0%" y1="100%" x2="85%" y2="10%">
+                    <stop offset="0%" stop-color="#ff0000" stop-opacity="0.85" />
+                    <stop offset="50%" stop-color="#8c0000" stop-opacity="0.45" />
+                    <stop offset="100%" stop-color="#140000" stop-opacity="0" />
+                </linearGradient>
+                <linearGradient id="ribbonTeal" x1="15%" y1="90%" x2="100%" y2="20%">
+                    <stop offset="0%" stop-color="#9e3b24" stop-opacity="0.25" />
+                    <stop offset="50%" stop-color="#00b4a8" stop-opacity="0.58" />
+                    <stop offset="100%" stop-color="#00a8ff" stop-opacity="0.78" />
+                </linearGradient>
+            </defs>
+            <path d="M-40,300 C120,100 280,60 460,190 C640,310 800,250 1000,210 L1000,300 Z" fill="url(#ribbonRed)" />
+            <path d="M180,300 C400,220 620,130 880,215 C1100,285 1280,120 1480,95 L1480,300 Z" fill="url(#ribbonTeal)" />
+        </svg>
+    </div>
+
+        <header>
+        <h1>Inducción electromagnética</h1>
+        <span>ε = -dΦ/dt · Ley de Faraday-Lenz</span>
     </header>
 
-    <div class="main-container">
-        <div class="viewport-area">
-            <canvas id="simCanvas"></canvas>
-
-            <div class="overlay-info">
-                <div class="legend-item"><div class="legend-color" style="background:#ef4444;"></div><span>Campo Magnético (<strong>B</strong>) — hacia arriba</span></div>
-                <div class="legend-item"><div class="legend-color" style="background:#000000; border:1px solid #94a3b8;"></div><span>Espira conductora (rectángulo)</span></div>
-                <div class="legend-item"><div class="legend-color" style="background:#38bdf8;"></div><span>Vector normal (<strong>n</strong>)</span></div>
-                <div class="legend-item"><div class="legend-color" style="background:#22c55e;"></div><span>Corriente inducida (<strong>I</strong>)</span></div>
+    <main class="main-container">
+        <section class="canvas-panel">
+            <div class="view"><canvas id="simCanvas"></canvas></div>
+            <div class="legend-bar">
+                <span><b style="color:#00e5d4">↑</b> Campo B</span>
+                <span><b style="color:#94a3b8">▭</b> Espira</span>
+                <span><b style="color:#00b7ff">↑</b> Normal n</span>
+                <span><b style="color:#22c55e">→</b><b style="color:#f97316">→</b> Corriente I (según signo de ε)</span>
             </div>
-
-            <div class="graph-container">
-                <div class="graph-header">
-                    <span>Fuerza Electromotriz Inducida (ε = -dΦ/dt) [V]</span>
-                    <span id="graphScale">Escala: ±5.0 V</span>
-                </div>
-                <canvas id="graphCanvas"></canvas>
+            <div class="graph">
+                <div class="graph-header"><span>FEM inducida ε [V]</span><span id="graphScale">Escala: ±5.0 V</span></div>
+                <div class="g"><canvas id="graphCanvas"></canvas></div>
             </div>
-        </div>
-
-        <aside class="controls-panel">
-            <div class="control-group">
-                <h2>Parámetros del Sistema</h2>
-
+        </section>
+        <aside class="side-panel">
+            <div class="crt-box" data-label="CAMPO Y ESPIRA">
                 <div class="slider-row">
-                    <div class="slider-label">
-                        <span>Campo Magnético (B)</span>
-                        <span class="slider-val" id="valB">1.00 T</span>
-                    </div>
-                    <input type="range" id="sliderB" min="0" max="5" step="0.05" value="1.0">
+                    <div class="slider-label"><span>Campo (B)</span><span class="slider-val" id="valB"></span></div>
+                    <input type="range" id="sliderB" min="0" max="5" step="0.05" value="1.0" aria-label="Campo (B)">
                 </div>
-
                 <div class="slider-row">
-                    <div class="slider-label">
-                        <span>Ancho de la espira (a)</span>
-                        <span class="slider-val" id="valW">2.00 m</span>
-                    </div>
-                    <input type="range" id="sliderW" min="0.5" max="4" step="0.05" value="2.0">
+                    <div class="slider-label"><span>Ancho (a)</span><span class="slider-val" id="valW"></span></div>
+                    <input type="range" id="sliderW" min="0.5" max="4" step="0.05" value="2.0" aria-label="Ancho (a)">
                 </div>
-
                 <div class="slider-row">
-                    <div class="slider-label">
-                        <span>Largo / Profundidad (b)</span>
-                        <span class="slider-val" id="valH">2.00 m</span>
-                    </div>
-                    <input type="range" id="sliderH" min="0.5" max="4" step="0.05" value="2.0">
+                    <div class="slider-label"><span>Profundidad (b)</span><span class="slider-val" id="valH"></span></div>
+                    <input type="range" id="sliderH" min="0.5" max="4" step="0.05" value="2.0" aria-label="Profundidad (b)">
                 </div>
-
                 <div class="slider-row">
-                    <div class="slider-label">
-                        <span>Ángulo (θ entre <strong>n</strong> y <strong>B</strong>)</span>
-                        <span class="slider-val" id="valAngle">0°</span>
-                    </div>
-                    <input type="range" id="sliderAngle" min="-180" max="180" step="1" value="0">
+                    <div class="slider-label"><span>Ángulo θ (n, B)</span><span class="slider-val" id="valAngle"></span></div>
+                    <input type="range" id="sliderAngle" min="-180" max="180" step="1" value="0" aria-label="Ángulo θ (n, B)">
+                </div>
+                <div class="btn-row"><button class="action-btn" id="btnReset">REINICIAR</button></div>
+            </div>
+            <div class="crt-box" data-label="ANIMACIÓN">
+                <div class="toggle-row">
+                    <button class="toggle-btn" id="btnAutoRotate"><span>ROTAR ESPIRA</span><span>OFF</span></button>
+                    <button class="toggle-btn" id="btnOscillateB"><span>OSCILAR B(t)</span><span>OFF</span></button>
                 </div>
             </div>
-
-            <div class="control-group">
-                <h2>Lecturas en Tiempo Real</h2>
-                <div class="readout-grid">
-                    <div class="readout-box">
-                        <div class="readout-title">Flujo Magnético (Φ)</div>
-                        <div class="readout-value" id="readFlux" style="color:#eab308;">4.00 Wb</div>
-                    </div>
-                    <div class="readout-box">
-                        <div class="readout-title">FEM Inducida (ε)</div>
-                        <div class="readout-value" id="readEMF" style="color:#38bdf8;">0.00 V</div>
-                    </div>
-                </div>
-                <div class="current-badge" id="readCurrent">Sin corriente inducida (ε = 0)</div>
+            <div class="crt-box" data-label="ESTADO">
+                <div class="readout-line"><span>Flujo Φ:</span><strong id="readFlux"></strong></div>
+                <div class="readout-line"><span>FEM ε:</span><strong id="readEMF"></strong></div>
+                <div class="region-badge" id="readCurrent"></div>
             </div>
-
-            <div class="control-group">
-                <h2>Acciones y Animación</h2>
-                <div class="btn-row" style="margin-bottom:8px;">
-                    <button id="btnAutoRotate">Rotar Espira (ω)</button>
-                    <button id="btnOscillateB" class="secondary">Oscilar B(t)</button>
-                </div>
-                <div class="btn-row">
-                    <button id="btnReset" class="secondary">Reiniciar Vista y Valores</button>
+            <div class="crt-box" data-label="CONVENIO">
+                <div class="conv-list">
+                    <div>Φ = B · a · b · cos θ</div>
+                    <div><strong>Arrastra</strong> la escena para girar la cámara</div>
                 </div>
             </div>
-
-            <p class="hint">
-                <strong>Vista caballera:</strong> Arrastra sobre la escena si deseas rotar ligeramente la cámara 3D para explorar las distintas capas de flechas rojas del campo magnético.
-            </p>
         </aside>
-    </div>
+    </main>
 
     <script>
         const simCanvas = document.getElementById('simCanvas');
@@ -403,12 +475,13 @@
         let isDragging = false;
         let lastMouse = { x: 0, y: 0 };
 
-        simCanvas.addEventListener('mousedown', (e) => {
+        simCanvas.addEventListener('pointerdown', (e) => {
             isDragging = true;
             lastMouse = { x: e.clientX, y: e.clientY };
         });
-        window.addEventListener('mouseup', () => isDragging = false);
-        window.addEventListener('mousemove', (e) => {
+        window.addEventListener('pointerup', () => isDragging = false);
+        window.addEventListener('pointercancel', () => isDragging = false);
+        window.addEventListener('pointermove', (e) => {
             if (!isDragging) return;
             const dx = e.clientX - lastMouse.x;
             const dy = e.clientY - lastMouse.y;
@@ -454,6 +527,7 @@
             const h = simCanvas.getBoundingClientRect().height;
             const cx = w / 2;
             const cyScreen = h / 2 + 15;
+            camera.scale = Math.max(20, Math.min(72, w / 7.6, h / 5.6));
 
             const px = cx + (rx - rz * k * cos45) * camera.scale;
             const py = cyScreen - (ry - rz * k * sin45) * camera.scale;
@@ -494,32 +568,39 @@
         }
 
         // Eventos de botones
+        let oscPhase = 0;
+        function setToggle(btn, on) {
+            btn.classList.toggle('active', on);
+            btn.lastElementChild.textContent = on ? 'ON' : 'OFF';
+        }
+        // Los valores animados se guardan sin redondear (el slider solo los muestra)
+        sliderAngle.addEventListener('input', () => state.angleDeg = parseFloat(sliderAngle.value));
+        sliderB.addEventListener('input', () => {
+            state.B = parseFloat(sliderB.value);
+            state.oscillateB = false;
+            setToggle(btnOscillateB, false);
+        });
         btnAutoRotate.addEventListener('click', () => {
             state.autoRotate = !state.autoRotate;
-            btnAutoRotate.classList.toggle('secondary', !state.autoRotate);
-            btnAutoRotate.textContent = state.autoRotate ? 'Detener Rotación' : 'Rotar Espira (ω)';
+            setToggle(btnAutoRotate, state.autoRotate);
         });
-
         btnOscillateB.addEventListener('click', () => {
             state.oscillateB = !state.oscillateB;
-            btnOscillateB.classList.toggle('secondary', !state.oscillateB);
-            btnOscillateB.textContent = state.oscillateB ? 'Detener Oscilación B' : 'Oscilar B(t)';
+            setToggle(btnOscillateB, state.oscillateB);
+            // la oscilación arranca desde el valor actual de B
+            oscPhase = Math.asin(Math.max(-1, Math.min(1, (state.B - 2.5) / 2)));
         });
-
         btnReset.addEventListener('click', () => {
-            state.autoRotate = false;
-            state.oscillateB = false;
-            btnAutoRotate.classList.remove('secondary');
-            btnAutoRotate.textContent = 'Rotar Espira (ω)';
-            btnOscillateB.classList.add('secondary');
-            btnOscillateB.textContent = 'Oscilar B(t)';
-
-            sliderB.value = 1.0;
+            state.autoRotate = state.oscillateB = false;
+            setToggle(btnAutoRotate, false);
+            setToggle(btnOscillateB, false);
+            sliderB.value = state.B = 1.0;
             sliderW.value = 2.0;
             sliderH.value = 2.0;
-            sliderAngle.value = 0;
-            camera.yaw = 0;
-            camera.pitch = 0;
+            sliderAngle.value = state.angleDeg = 0;
+            camera.yaw = camera.pitch = 0;
+            state.prevFlux = 4.0;   // evita un pico falso al reiniciar
+            state.smoothedEmf = 0;
             emfHistory.fill(0);
         });
 
@@ -527,24 +608,23 @@
         let lastTime = performance.now();
 
         function update(now) {
-            const dt = Math.min((now - lastTime) / 1000, 0.05);
+            const dt = Math.max(0, Math.min((now - lastTime) / 1000, 0.05));
             lastTime = now;
-            state.t += dt;
 
             if (state.autoRotate) {
-                let nextAngle = parseFloat(sliderAngle.value) + 60 * dt;
-                if (nextAngle > 180) nextAngle -= 360;
-                sliderAngle.value = nextAngle;
+                state.angleDeg += 60 * dt;
+                if (state.angleDeg > 180) state.angleDeg -= 360;
+                sliderAngle.value = state.angleDeg;
             }
 
             if (state.oscillateB) {
-                sliderB.value = (2.5 + 2.0 * Math.sin(state.t * 2.2)).toFixed(2);
+                oscPhase += 2.2 * dt;
+                state.B = 2.5 + 2.0 * Math.sin(oscPhase);
+                sliderB.value = state.B;
             }
 
-            state.B = parseFloat(sliderB.value);
             state.w = parseFloat(sliderW.value);
             state.h = parseFloat(sliderH.value);
-            state.angleDeg = parseFloat(sliderAngle.value);
 
             valB.textContent = `${state.B.toFixed(2)} T`;
             valW.textContent = `${state.w.toFixed(2)} m`;
@@ -559,7 +639,8 @@
             // Ley de Faraday: ε = -dΦ/dt
             const rawEmf = dt > 0 ? -(flux - state.prevFlux) / dt : 0;
             state.prevFlux = flux;
-            state.smoothedEmf = state.smoothedEmf * 0.72 + rawEmf * 0.28;
+            const keep = Math.pow(0.72, dt * 60);   // suavizado igual a 60 o 144 Hz
+            state.smoothedEmf = state.smoothedEmf * keep + rawEmf * (1 - keep);
             if (Math.abs(state.smoothedEmf) < 0.01) state.smoothedEmf = 0;
 
             emfHistory.push(state.smoothedEmf);
@@ -572,18 +653,19 @@
             readFlux.textContent = `${flux.toFixed(2)} Wb`;
             readEMF.textContent = `${state.smoothedEmf.toFixed(2)} V`;
 
+            const c = Math.cos(rad);
             if (Math.abs(state.smoothedEmf) < 0.05) {
                 readCurrent.textContent = 'Sin corriente inducida (ε ≈ 0)';
-                readCurrent.style.color = '#94a3b8';
-                readCurrent.style.borderColor = '#334155';
-            } else if (state.smoothedEmf > 0) {
-                readCurrent.textContent = 'Sentido: Antihorario (vista superior) ↺';
-                readCurrent.style.color = '#22c55e';
-                readCurrent.style.borderColor = '#22c55e';
+                readCurrent.style.color = '#fca5a5';
+                readCurrent.style.borderColor = '#7a0909';
             } else {
-                readCurrent.textContent = 'Sentido: Horario (vista superior) ↻';
-                readCurrent.style.color = '#f97316';
-                readCurrent.style.borderColor = '#f97316';
+                // ε > 0: antihorario mirando desde la punta de n
+                const edge = Math.abs(c) < 0.02;
+                const ccw = edge ? state.smoothedEmf > 0 : (state.smoothedEmf > 0) === (c > 0);
+                const col = state.smoothedEmf > 0 ? '#22c55e' : '#f97316';
+                readCurrent.textContent = (ccw ? 'Antihorario ↺' : 'Horario ↻') +
+                    (edge ? ' (visto desde la punta de n)' : ' (visto desde arriba)');
+                readCurrent.style.color = readCurrent.style.borderColor = col;
             }
 
             drawScene(rad);
@@ -601,7 +683,7 @@
             const xPositions = [-2.4, -1.2, 0, 1.2, 2.4];
             const zPositions = [-2.0, 0, 2.0]; // 3 capas de profundidad
             const arrowLen = 0.6 + state.B * 0.35;
-            const alphaBase = Math.min(0.95, 0.2 + state.B * 0.16);
+            const alphaBase = Math.min(0.95, 0.6 + state.B * 0.08);
 
             // Dibujar capa trasera primero (Z positivo / negativo según proyección)
             const fieldArrows = [];
@@ -619,7 +701,7 @@
                     drawArrow3D(
                         { x: item.x, y: -arrowLen * 0.75, z: item.z },
                         { x: item.x, y: arrowLen * 0.75, z: item.z },
-                        '#ef4444', 1.8 + state.B * 0.25, 8, alphaBase * 0.75
+                        '#00e5d4', 1.8 + state.B * 0.25, 8, alphaBase * 0.75
                     );
                 }
             }
@@ -650,17 +732,17 @@
             ctx.moveTo(corners2D[0].x, corners2D[0].y);
             for (let i = 1; i < 4; i++) ctx.lineTo(corners2D[i].x, corners2D[i].y);
             ctx.closePath();
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+            ctx.fillStyle = 'rgba(255, 30, 30, 0.10)';
             ctx.fill();
 
             // Contorno negro grueso de la espira
-            ctx.strokeStyle = '#000000';
+            ctx.strokeStyle = '#94a3b8';
             ctx.lineWidth = 6;
             ctx.lineJoin = 'round';
             ctx.stroke();
 
             // Borde sutil claro para destacar sobre el fondo oscuro
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+            ctx.strokeStyle = '#475569';
             ctx.lineWidth = 1;
             ctx.stroke();
             ctx.restore();
@@ -692,18 +774,18 @@
                         y: pos.y + (pEnd.y - pStart.y) * 0.06 * dir,
                         z: pos.z + (pEnd.z - pStart.z) * 0.06 * dir
                     };
-                    drawArrow3D(pos, pTip, currColor, 2.5, 9, 0.95);
+                    drawArrow3D(pos, pTip, currColor, 4, 15, 1);
                 }
             }
 
             // 4. Vector normal n (azul cian), alineado con B cuando θ = 0°
             const normalTip = rot(0, 1.45, 0);
-            drawArrow3D({ x: 0, y: 0, z: 0 }, normalTip, '#38bdf8', 3, 11, 1);
+            drawArrow3D({ x: 0, y: 0, z: 0 }, normalTip, '#00b7ff', 3, 11, 1);
 
             const nScreen = project(normalTip.x, normalTip.y, normalTip.z);
             ctx.save();
-            ctx.fillStyle = '#38bdf8';
-            ctx.font = 'bold 14px sans-serif';
+            ctx.fillStyle = '#00b7ff';
+            ctx.font = 'bold 18px "Press Start 2P", monospace';
             ctx.fillText('n', nScreen.x + 8, nScreen.y - 4);
             ctx.restore();
 
@@ -713,7 +795,7 @@
                     drawArrow3D(
                         { x: item.x, y: -arrowLen * 0.75, z: item.z },
                         { x: item.x, y: arrowLen * 0.75, z: item.z },
-                        '#ef4444', 1.8 + state.B * 0.25, 8, alphaBase
+                        '#00e5d4', 1.8 + state.B * 0.25, 8, alphaBase
                     );
                 }
             }
@@ -734,7 +816,7 @@
             const midY = h / 2;
 
             // Cuadrícula horizontal
-            gCtx.strokeStyle = '#1e293b';
+            gCtx.strokeStyle = 'rgba(255, 60, 60, 0.18)';
             gCtx.lineWidth = 1;
             gCtx.beginPath();
             gCtx.moveTo(0, h * 0.25); gCtx.lineTo(w, h * 0.25);
@@ -742,7 +824,7 @@
             gCtx.stroke();
 
             // Eje cero
-            gCtx.strokeStyle = '#475569';
+            gCtx.strokeStyle = '#9e0c0c';
             gCtx.lineWidth = 1.5;
             gCtx.beginPath();
             gCtx.moveTo(0, midY);
@@ -750,7 +832,7 @@
             gCtx.stroke();
 
             // Curva de FEM inducida
-            gCtx.strokeStyle = '#38bdf8';
+            gCtx.strokeStyle = '#ff1e1e';
             gCtx.lineWidth = 2.5;
             gCtx.beginPath();
             for (let i = 0; i < emfHistory.length; i++) {

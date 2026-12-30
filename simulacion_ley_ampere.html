@@ -3,161 +3,195 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulación: Ley de Ampère en un Cable Cilíndrico</title>
+    <title>Simulación: Ley de Ampère</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-dark: #0f172a;
-            --panel-bg: #1e293b;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --accent-blue: #38bdf8;
-            --accent-red: #ef4444;
-            --accent-green: #22c55e;
-            --accent-yellow: #eab308;
-            --accent-copper: #d97706;
-            --border-color: #334155;
+            --bg-black: #000000;
+            --red-bright: #ff1e1e;
+            --red-mid: #a80d0d;
+            --red-dark: #2a0404;
+            --cyan-glow: #00b7ff;
+            --teal-glow: #00e5d4;
+            --green-vel: #22c55e;
+            --stripe-size: 24px;
         }
 
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
         }
 
         body {
-            background-color: var(--bg-dark);
-            color: var(--text-main);
-            display: flex;
-            flex-direction: column;
             height: 100vh;
-            overflow: hidden;
-        }
-
-        header {
-            background-color: var(--panel-bg);
-            padding: 12px 24px;
-            border-bottom: 1px solid var(--border-color);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        header h1 {
-            font-size: 1.2rem;
-            font-weight: 600;
-            color: var(--text-main);
-        }
-
-        header span {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-        }
-
-        .main-container {
-            display: flex;
-            flex: 1;
-            overflow: hidden;
-        }
-
-        .visual-area {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
-            overflow: hidden;
-        }
-
-        .top-row {
-            flex: 1;
-            display: flex;
-            min-height: 0;
-        }
-
-        .canvas-box {
-            flex: 1;
+            background-color: var(--bg-black);
+            color: var(--red-bright);
+            font-family: 'VT323', 'Courier New', monospace;
             position: relative;
+            overflow: hidden;
             display: flex;
             flex-direction: column;
-            border-right: 1px solid var(--border-color);
+            padding: 0 var(--stripe-size);
         }
 
-        .canvas-box:last-child {
-            border-right: none;
-        }
-
-        .canvas-title {
-            position: absolute;
-            top: 12px;
-            left: 16px;
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            background: rgba(15, 23, 42, 0.75);
-            padding: 4px 10px;
-            border-radius: 6px;
-            border: 1px solid var(--border-color);
+        body::before,
+        body::after {
+            content: "";
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            width: var(--stripe-size);
+            z-index: 20;
             pointer-events: none;
+            background: repeating-linear-gradient(
+                -45deg,
+                #180202 0px,
+                #180202 7px,
+                #8f0909 7px,
+                #8f0909 14px,
+                #ff1a1a 14px,
+                #ff1a1a 18px,
+                #3a0404 18px,
+                #3a0404 26px
+            );
+            box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.85);
         }
 
-        canvas {
+        body::before {
+            left: 0;
+            border-right: 2px solid #5c0606;
+        }
+
+        body::after {
+            right: 0;
+            border-left: 2px solid #5c0606;
+        }
+
+        .scanlines {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 15;
+            background: repeating-linear-gradient(
+                to bottom,
+                rgba(0, 0, 0, 0) 0px,
+                rgba(0, 0, 0, 0) 2px,
+                rgba(0, 0, 0, 0.24) 3px,
+                rgba(0, 0, 0, 0.24) 4px
+            );
+        }
+
+        .ribbons-bg {
+            position: fixed;
+            left: var(--stripe-size);
+            right: var(--stripe-size);
+            bottom: 0;
+            height: 28vh;
+            min-height: 140px;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+            opacity: 0.72;
+        }
+
+        .ribbons-bg svg {
             width: 100%;
             height: 100%;
             display: block;
         }
 
-        .legend-bar {
-            background: #0b1120;
-            border-top: 1px solid var(--border-color);
-            padding: 8px 20px;
+        header {
+            position: relative;
+            z-index: 5;
+            border-bottom: 2px solid #7f0a0a;
+            background: rgba(12, 2, 2, 0.92);
+            padding: 12px 20px;
             display: flex;
-            gap: 20px;
-            font-size: 0.82rem;
-            color: var(--text-muted);
-            flex-wrap: wrap;
-        }
-
-        .legend-item {
-            display: flex;
+            justify-content: space-between;
             align-items: center;
-            gap: 7px;
+            box-shadow: 0 2px 16px rgba(255, 20, 20, 0.16);
         }
 
-        .dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
+        header h1 {
+            font-family: 'Press Start 2P', 'Courier New', monospace;
+            font-size: clamp(0.76rem, 1.7vw, 1.1rem);
+            color: var(--red-bright);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-shadow: 0 0 10px rgba(255, 26, 26, 0.55);
         }
 
-        .line-swatch {
-            width: 14px;
-            height: 3px;
-            border-radius: 2px;
+        header span {
+            font-size: 1.25rem;
+            color: #ff6b6b;
         }
 
-        .controls-panel {
-            width: 340px;
-            background-color: var(--panel-bg);
-            border-left: 1px solid var(--border-color);
-            padding: 18px;
-            overflow-y: auto;
+        .main-container {
+            position: relative;
+            z-index: 5;
+            flex: 1;
             display: flex;
-            flex-direction: column;
+            min-height: 0;
+            padding: 16px;
             gap: 16px;
         }
 
-        .control-group {
-            background: rgba(15, 23, 42, 0.45);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 14px;
+        .canvas-panel {
+            flex: 1;
+            border: 3px solid #7f0a0a;
+            background:
+                repeating-linear-gradient(
+                    to bottom,
+                    rgba(140, 10, 10, 0.08) 0px,
+                    rgba(140, 10, 10, 0.08) 2px,
+                    rgba(5, 0, 0, 0.9) 2px,
+                    rgba(5, 0, 0, 0.9) 6px
+                );
+            box-shadow:
+                inset 0 0 36px rgba(120, 0, 0, 0.24),
+                0 0 20px rgba(255, 20, 20, 0.14);
+            position: relative;
+            min-width: 0;
         }
 
-        .control-group h2 {
-            font-size: 0.82rem;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: var(--accent-blue);
-            margin-bottom: 12px;
+        #simCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .side-panel {
+            width: 350px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+        }
+
+        .crt-box {
+            position: relative;
+            background: rgba(8, 2, 2, 0.92);
+            border: 2px solid #7a0909;
+            padding: 16px 14px 12px;
+            box-shadow:
+                inset 0 0 20px rgba(130, 0, 0, 0.2),
+                0 4px 14px rgba(0, 0, 0, 0.7);
+        }
+
+        .crt-box::before {
+            content: attr(data-label);
+            position: absolute;
+            top: -10px;
+            left: 12px;
+            background: #000;
+            color: #d11919;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.54rem;
+            padding: 2px 6px;
+            border: 1px solid #7a0909;
         }
 
         .slider-row {
@@ -171,187 +205,209 @@
         .slider-label {
             display: flex;
             justify-content: space-between;
-            font-size: 0.85rem;
-            margin-bottom: 5px;
+            font-size: 1.2rem;
+            color: #ff7a7a;
+            margin-bottom: 3px;
         }
 
         .slider-val {
-            font-family: monospace;
-            font-weight: 600;
-            color: var(--accent-blue);
+            color: #ffffff;
+            font-size: 1.28rem;
         }
 
         input[type="range"] {
             width: 100%;
-            accent-color: var(--accent-blue);
+            accent-color: #ff1e1e;
             cursor: pointer;
         }
 
-        .readout-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
+        .toggle-row {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
         }
 
-        .readout-box {
-            background: #0f172a;
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            padding: 10px 8px;
-            text-align: center;
-        }
-
-        .readout-box.full {
-            grid-column: span 2;
-        }
-
-        .readout-title {
-            font-size: 0.72rem;
-            color: var(--text-muted);
-            margin-bottom: 4px;
-        }
-
-        .readout-value {
-            font-size: 1.02rem;
-            font-family: monospace;
-            font-weight: bold;
-        }
-
-        .region-badge {
-            display: inline-block;
-            padding: 6px 10px;
-            border-radius: 6px;
-            font-size: 0.83rem;
-            font-weight: 600;
-            text-align: center;
+        .toggle-btn {
             width: 100%;
-            margin-top: 8px;
-            background: #0f172a;
-            border: 1px solid var(--border-color);
-        }
-
-        .formula-box {
-            font-family: monospace;
-            font-size: 0.8rem;
-            color: #cbd5e1;
-            background: #0f172a;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.6rem;
             padding: 10px;
-            border-radius: 6px;
-            border: 1px solid var(--border-color);
-            line-height: 1.55;
-        }
-
-        button {
-            width: 100%;
-            padding: 8px 12px;
-            border: none;
-            border-radius: 6px;
-            font-size: 0.85rem;
-            font-weight: 600;
+            background: #140202;
+            color: #c98888;
+            border: 2px solid #6b0a0a;
             cursor: pointer;
-            background-color: #334155;
-            color: var(--text-main);
-            transition: opacity 0.2s;
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.14s ease;
         }
 
-        button:hover {
-            opacity: 0.9;
+        .toggle-btn.active {
+            background: #2b0505;
+            color: #ffffff;
+            border-color: #ff1e1e;
+            box-shadow: 0 0 12px rgba(255, 30, 30, 0.45);
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        button.action-btn {
+            flex: 1;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.56rem;
+            padding: 9px 6px;
+            background: #1d0404;
+            color: var(--red-bright);
+            border: 2px solid #9e0c0c;
+            cursor: pointer;
+        }
+
+        button.action-btn:hover {
+            background: #ff1e1e;
+            color: #000;
+        }
+
+        .conv-list {
+            font-size: 1.15rem;
+            line-height: 1.45;
+            color: #fca5a5;
+        }
+
+        .conv-list strong {
+            color: #ffffff;
+        }
+
+        .readout-line {
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.25rem;
+            padding: 4px 0;
+            border-bottom: 1px dashed #3d0808;
+        }
+
+        .readout-line:last-child {
+            border-bottom: none;
+        }
+
+        @media (max-width: 900px) {
+            body {
+                overflow-y: auto;
+                height: auto;
+            }
+            .main-container {
+                flex-direction: column;
+            }
+            .canvas-panel {
+                height: 440px;
+            }
+            .side-panel {
+                width: 100%;
+            }
+        }
+    
+        .canvas-panel { display: flex; flex-direction: column; }
+        .plots { flex: 1; display: flex; min-height: 0; }
+        .plot { flex: 1; position: relative; min-width: 0; min-height: 0; }
+        .plot + .plot { border-left: 2px solid #7a0909; }
+        .plot canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+        .plot-title { position: absolute; z-index: 1; top: 10px; left: 10px; font-family: 'Press Start 2P', monospace; font-size: 0.54rem; color: #d11919; background: #000; border: 1px solid #7a0909; padding: 4px 6px; pointer-events: none; }
+        .legend-bar { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 8px 14px; border-top: 2px solid #7a0909; font-size: 1.1rem; color: #fca5a5; }
+        .side-panel { padding-top: 10px; }
+        .side-panel .crt-box { flex-shrink: 0; }
+        .region-badge { margin-top: 8px; padding: 6px; text-align: center; font-size: 1.2rem; border: 1px solid #7a0909; }
+        @media (max-width: 900px) {
+            header { flex-direction: column; gap: 6px; text-align: center; }
+            .canvas-panel { flex: none; height: auto; }
+            .plots { flex-direction: column; }
+            .plot { flex: none; height: 340px; }
+            .plot + .plot { border-left: 0; border-top: 2px solid #7a0909; }
         }
     </style>
 </head>
 <body>
+    <div class="scanlines" aria-hidden="true"></div>
 
-    <header>
-        <h1>Ley de Ampère: Cable Cilíndrico en Vista Frontal</h1>
-        <span>Distribución uniforme de corriente</span>
+    <div class="ribbons-bg" aria-hidden="true">
+        <svg viewBox="0 0 1440 300" preserveAspectRatio="none">
+            <defs>
+                <linearGradient id="ribbonRed" x1="0%" y1="100%" x2="85%" y2="10%">
+                    <stop offset="0%" stop-color="#ff0000" stop-opacity="0.85" />
+                    <stop offset="50%" stop-color="#8c0000" stop-opacity="0.45" />
+                    <stop offset="100%" stop-color="#140000" stop-opacity="0" />
+                </linearGradient>
+                <linearGradient id="ribbonTeal" x1="15%" y1="90%" x2="100%" y2="20%">
+                    <stop offset="0%" stop-color="#9e3b24" stop-opacity="0.25" />
+                    <stop offset="50%" stop-color="#00b4a8" stop-opacity="0.58" />
+                    <stop offset="100%" stop-color="#00a8ff" stop-opacity="0.78" />
+                </linearGradient>
+            </defs>
+            <path d="M-40,300 C120,100 280,60 460,190 C640,310 800,250 1000,210 L1000,300 Z" fill="url(#ribbonRed)" />
+            <path d="M180,300 C400,220 620,130 880,215 C1100,285 1280,120 1480,95 L1480,300 Z" fill="url(#ribbonTeal)" />
+        </svg>
+    </div>
+
+        <header>
+        <h1>Ley de Ampère</h1>
+        <span>∮ B · dl = μ₀ I<sub>enc</sub> · Cable cilíndrico</span>
     </header>
 
-    <div class="main-container">
-        <div class="visual-area">
-            <div class="top-row">
-                <div class="canvas-box">
-                    <div class="canvas-title">Sección transversal del cable (Vista frontal)</div>
-                    <canvas id="wireCanvas"></canvas>
-                </div>
-                <div class="canvas-box">
-                    <div class="canvas-title">Gráfica de Campo Magnético B(r)</div>
-                    <canvas id="graphCanvas"></canvas>
-                </div>
+    <main class="main-container">
+        <section class="canvas-panel">
+            <div class="plots">
+                <div class="plot"><div class="plot-title">SECCIÓN DEL CABLE</div><canvas id="wireCanvas"></canvas></div>
+                <div class="plot"><div class="plot-title">GRÁFICA B(r)</div><canvas id="graphCanvas"></canvas></div>
             </div>
             <div class="legend-bar">
-                <div class="legend-item"><div class="dot" style="background:#d97706;"></div><span>Cable conductor (radio <strong>R</strong>)</span></div>
-                <div class="legend-item"><div class="line-swatch" style="background:#22c55e;"></div><span>Espira amperiana (radio <strong>r</strong>)</span></div>
-                <div class="legend-item"><div class="line-swatch" style="background:#38bdf8;"></div><span>Campo magnético <strong>B(r)</strong></span></div>
-                <div class="legend-item"><div class="dot" style="background:#ef4444;"></div><span>Punto evaluado (r, B(r))</span></div>
+                <span><b style="color:#ff6b6b">●</b> Cable (radio R)</span>
+                <span><b style="color:#22c55e">- -</b> Espira amperiana (radio r)</span>
+                <span><b style="color:#00e5d4">—</b> Campo magnético B</span>
+                <span><b style="color:#ef4444">●</b> Punto evaluado</span>
             </div>
-        </div>
-
-        <aside class="controls-panel">
-            <div class="control-group">
-                <h2>Configuración del Cable</h2>
-
+        </section>
+        <aside class="side-panel">
+            <div class="crt-box" data-label="CABLE Y POSICIÓN">
                 <div class="slider-row">
-                    <div class="slider-label">
-                        <span>Radio del cable (R)</span>
-                        <span class="slider-val" id="valR">2.00 cm</span>
-                    </div>
-                    <input type="range" id="sliderR" min="0.5" max="4.0" step="0.05" value="2.0">
+                    <div class="slider-label"><span>Radio del cable (R)</span><span class="slider-val" id="valR"></span></div>
+                    <input type="range" id="sliderR" min="0.5" max="4.0" step="0.05" value="2.0" aria-label="Radio del cable (R)">
                 </div>
-
                 <div class="slider-row">
-                    <div class="slider-label">
-                        <span>Corriente total (I)</span>
-                        <span class="slider-val" id="valI">10.0 A</span>
-                    </div>
-                    <input type="range" id="sliderI" min="0" max="50" step="0.5" value="10.0">
+                    <div class="slider-label"><span>Corriente total (I)</span><span class="slider-val" id="valI"></span></div>
+                    <input type="range" id="sliderI" min="0" max="50" step="0.5" value="10.0" aria-label="Corriente total (I)">
                 </div>
-            </div>
-
-            <div class="control-group">
-                <h2>Posición de Evaluación</h2>
-
                 <div class="slider-row">
-                    <div class="slider-label">
-                        <span>Radio desde el eje (r)</span>
-                        <span class="slider-val" id="valr" style="color:#22c55e;">1.20 cm</span>
-                    </div>
-                    <!-- Máximo r = 8.0 cm > máximo R = 4.0 cm -->
-                    <input type="range" id="sliderr" min="0" max="8.0" step="0.05" value="1.2">
+                    <div class="slider-label"><span>Radio desde el eje (r)</span><span class="slider-val" id="valr"></span></div>
+                    <input type="range" id="sliderr" min="0" max="8.0" step="0.05" value="1.2" aria-label="Radio desde el eje (r)">
+                </div>
+                <div class="btn-row"><button class="action-btn" id="btnReset">REINICIAR VALORES</button></div>
+            </div>
+            <div class="crt-box" data-label="CONVENIO">
+                <div class="conv-list">
+                    <div><strong>⊙</strong> Corriente saliente</div>
+                    <div><strong>Pulgar</strong> → Corriente (<strong>I</strong>)</div>
+                    <div><strong>Resto de dedos</strong> → Campo (<strong>B</strong>), antihorario</div>
                 </div>
             </div>
-
-            <div class="control-group">
-                <h2>Resultados en Tiempo Real</h2>
-                <div class="readout-grid">
-                    <div class="readout-box full">
-                        <div class="readout-title">Densidad de corriente en r (J)</div>
-                        <div class="readout-value" id="readJ" style="color:#eab308;">0.00 A/m²</div>
-                    </div>
-                    <div class="readout-box">
-                        <div class="readout-title">Corriente encerrada (I_enc)</div>
-                        <div class="readout-value" id="readIenc" style="color:#f8fafc;">0.00 A</div>
-                    </div>
-                    <div class="readout-box">
-                        <div class="readout-title">Campo Magnético B(r)</div>
-                        <div class="readout-value" id="readB" style="color:#38bdf8;">0.00 µT</div>
-                    </div>
-                </div>
-                <div class="region-badge" id="readRegion">Interior del cable (r &lt; R)</div>
+            <div class="crt-box" data-label="ESTADO">
+                <div class="readout-line"><span>Densidad J en r:</span><strong id="readJ"></strong></div>
+                <div class="readout-line"><span>Corriente encerrada:</span><strong id="readIenc"></strong></div>
+                <div class="readout-line"><span>Campo B(r):</span><strong id="readB"></strong></div>
+                <div class="region-badge" id="readRegion"></div>
             </div>
-
-            <div class="control-group">
-                <h2>Ecuaciones Aplicadas</h2>
-                <div class="formula-box">
-                    J₀ = I / (π · R²)<br>
-                    • Si r &lt; R: B = (μ₀ · I · r) / (2π · R²)<br>
-                    • Si r ≥ R: B = (μ₀ · I) / (2π · r)<br>
-                    <span style="color:#94a3b8;">μ₀ = 4π × 10⁻⁷ T·m/A</span>
+            <div class="crt-box" data-label="ECUACIONES">
+                <div class="conv-list">
+                    <div>J₀ = I / (π R²)</div>
+                    <div>r &lt; R: B = μ₀ I r / (2π R²)</div>
+                    <div>r ≥ R: B = μ₀ I / (2π r)</div>
+                    <div>μ₀ = 4π × 10⁻⁷ T·m/A</div>
                 </div>
             </div>
-
-            <button id="btnReset">Reiniciar Valores</button>
         </aside>
-    </div>
+    </main>
 
     <script>
         const MU0 = 4 * Math.PI * 1e-7; // T·m/A
@@ -401,7 +457,7 @@
 
         function formatJ(j) {
             if (j === 0) return '0 A/m²';
-            if (j >= 1e5) return `${(j / 1e4).toFixed(2)}×10⁴ A/m²`;
+            if (j >= 1e5) return `${(j / 1e5).toFixed(2)}×10⁵ A/m²`;
             return `${j.toFixed(1)} A/m²`;
         }
 
@@ -453,7 +509,7 @@
             const r_px = r_cm * pxPerCm;
 
             // Ejes de referencia suaves
-            wCtx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+            wCtx.strokeStyle = 'rgba(255, 60, 60, 0.2)';
             wCtx.lineWidth = 1;
             wCtx.beginPath();
             wCtx.moveTo(cx - maxPx - 15, cy); wCtx.lineTo(cx + maxPx + 15, cy);
@@ -463,26 +519,27 @@
             // Sección del cable (vista frontal)
             wCtx.save();
             const grad = wCtx.createRadialGradient(cx, cy, 0, cx, cy, R_px);
-            grad.addColorStop(0, '#f59e0b');
-            grad.addColorStop(1, '#b45309');
+            grad.addColorStop(0, '#7a0f0f');
+            grad.addColorStop(1, '#3a0404');
             wCtx.fillStyle = grad;
             wCtx.beginPath();
             wCtx.arc(cx, cy, R_px, 0, Math.PI * 2);
             wCtx.fill();
 
-            wCtx.strokeStyle = '#fde68a';
+            wCtx.strokeStyle = '#ff6b6b';
             wCtx.lineWidth = 2;
             wCtx.stroke();
             wCtx.restore();
 
             // Símbolos de corriente saliendo (punto ⊙) dentro del cable
             if (I > 0) {
-                wCtx.fillStyle = 'rgba(15, 23, 42, 0.7)';
-                wCtx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+                wCtx.fillStyle = '#ffffff';
+                wCtx.strokeStyle = '#ffffff';
                 wCtx.lineWidth = 1.2;
                 const spacing = Math.max(14, R_px / 3.2);
-                for (let x = -R_px + 8; x <= R_px - 8; x += spacing) {
-                    for (let y = -R_px + 8; y <= R_px - 8; y += spacing) {
+                const n = Math.floor(R_px / spacing);
+                for (let x = -n * spacing; x <= n * spacing; x += spacing) {
+                    for (let y = -n * spacing; y <= n * spacing; y += spacing) {
                         if (x * x + y * y < (R_px - 6) * (R_px - 6)) {
                             wCtx.beginPath();
                             wCtx.arc(cx + x, cy + y, 2.2, 0, Math.PI * 2);
@@ -512,8 +569,8 @@
                 wCtx.stroke();
 
                 wCtx.fillStyle = '#22c55e';
-                wCtx.font = 'bold 12px sans-serif';
-                wCtx.fillText(`r = ${r_cm.toFixed(2)} cm`, cx + r_px / 2 - 28, cy - 7);
+                wCtx.font = '19px VT323, monospace';
+                wCtx.fillText(`r = ${r_cm.toFixed(2)} cm`, cx + Math.max(R_px, r_px) + 8, cy - 7);
             }
 
             // Flecha tangencial del campo magnético B (regla de la mano derecha, antihorario)
@@ -521,8 +578,8 @@
                 const bx = cx;
                 const by = cy - r_px;
                 const arrowLen = Math.min(55, Math.max(22, B_uT * 0.25));
-                wCtx.strokeStyle = '#38bdf8';
-                wCtx.fillStyle = '#38bdf8';
+                wCtx.strokeStyle = '#00e5d4';
+                wCtx.fillStyle = '#00e5d4';
                 wCtx.lineWidth = 3;
                 wCtx.beginPath();
                 wCtx.moveTo(bx + arrowLen / 2, by);
@@ -537,7 +594,7 @@
                 wCtx.closePath();
                 wCtx.fill();
 
-                wCtx.font = 'bold 12px sans-serif';
+                wCtx.font = '19px VT323, monospace';
                 wCtx.fillText('B', bx - 4, by - 10);
             }
 
@@ -548,8 +605,8 @@
             wCtx.fill();
 
             // Etiqueta de radio R
-            wCtx.fillStyle = '#fde68a';
-            wCtx.font = 'bold 12px sans-serif';
+            wCtx.fillStyle = '#ff6b6b';
+            wCtx.font = '19px VT323, monospace';
             wCtx.fillText(`R = ${R_cm.toFixed(2)} cm`, cx - 32, cy + R_px + 18);
         }
 
@@ -558,24 +615,27 @@
             const h = graphCanvas.getBoundingClientRect().height;
             gCtx.clearRect(0, 0, w, h);
 
-            const padL = 56, padR = 24, padT = 50, padB = 42;
+            const padL = 68, padR = 24, padT = 50, padB = 42;
             const plotW = w - padL - padR;
             const plotH = h - padT - padB;
 
             // Máximo de B para la configuración actual (en r = R)
             const Bmax_T = (MU0 * I) / (2 * Math.PI * (R_cm / 100));
-            const Bmax_uT = Math.max(10, Bmax_T * 1e6 * 1.18);
+            const raw = Math.max(10, Bmax_T * 1e6 * 1.18) / 4;
+            const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+            const step = [1, 2, 2.5, 5, 10].find(k => k * mag >= raw) * mag;
+            const Bmax_uT = 4 * step;
 
             const toX = r => padL + (r / MAX_R_EVAL) * plotW;
             const toY = b_uT => padT + plotH - (b_uT / Bmax_uT) * plotH;
 
             // Sombreado de la región interior del cable (0 <= r <= R)
-            gCtx.fillStyle = 'rgba(217, 119, 6, 0.14)';
+            gCtx.fillStyle = 'rgba(168, 13, 13, 0.22)';
             gCtx.fillRect(toX(0), padT, toX(R_cm) - toX(0), plotH);
 
             // Línea vertical punteada en r = R
             gCtx.save();
-            gCtx.strokeStyle = 'rgba(253, 230, 138, 0.5)';
+            gCtx.strokeStyle = 'rgba(255, 107, 107, 0.6)';
             gCtx.setLineDash([5, 4]);
             gCtx.lineWidth = 1.5;
             gCtx.beginPath();
@@ -585,11 +645,11 @@
             gCtx.restore();
 
             // Cuadrícula horizontal
-            gCtx.strokeStyle = 'rgba(148, 163, 184, 0.15)';
+            gCtx.strokeStyle = 'rgba(255, 60, 60, 0.15)';
             gCtx.lineWidth = 1;
             const yTicks = 4;
-            gCtx.fillStyle = '#94a3b8';
-            gCtx.font = '11px monospace';
+            gCtx.fillStyle = '#fca5a5';
+            gCtx.font = '19px VT323, monospace';
             gCtx.textAlign = 'right';
             for (let i = 0; i <= yTicks; i++) {
                 const val = (Bmax_uT * i) / yTicks;
@@ -598,11 +658,11 @@
                 gCtx.moveTo(padL, y);
                 gCtx.lineTo(padL + plotW, y);
                 gCtx.stroke();
-                gCtx.fillText(val.toFixed(0), padL - 8, y + 4);
+                gCtx.fillText(String(+val.toFixed(1)), padL - 8, y + 4);
             }
 
             // Ejes principales
-            gCtx.strokeStyle = '#64748b';
+            gCtx.strokeStyle = '#9e0c0c';
             gCtx.lineWidth = 1.5;
             gCtx.beginPath();
             gCtx.moveTo(padL, padT);
@@ -616,20 +676,20 @@
                 const x = toX(r);
                 gCtx.fillText(`${r}`, x, padT + plotH + 16);
             }
-            gCtx.fillStyle = '#cbd5e1';
-            gCtx.font = '12px sans-serif';
+            gCtx.fillStyle = '#fca5a5';
+            gCtx.font = '19px VT323, monospace';
             gCtx.fillText('Radio r (cm)', padL + plotW / 2, padT + plotH + 34);
 
             // Etiqueta del eje Y
             gCtx.save();
-            gCtx.translate(16, padT + plotH / 2);
+            gCtx.translate(14, padT + plotH / 2);
             gCtx.rotate(-Math.PI / 2);
             gCtx.textAlign = 'center';
             gCtx.fillText('Campo Magnético B (µT)', 0, 0);
             gCtx.restore();
 
             // Curva B(r) para todos los radios posibles
-            gCtx.strokeStyle = '#38bdf8';
+            gCtx.strokeStyle = '#00e5d4';
             gCtx.lineWidth = 2.8;
             gCtx.beginPath();
             const steps = 200;
@@ -644,8 +704,8 @@
             gCtx.stroke();
 
             // Etiqueta R en la línea vertical
-            gCtx.fillStyle = '#fde68a';
-            gCtx.font = 'bold 11px sans-serif';
+            gCtx.fillStyle = '#ff6b6b';
+            gCtx.font = '19px VT323, monospace';
             gCtx.textAlign = 'center';
             gCtx.fillText('r = R', toX(R_cm), padT - 8);
 
@@ -693,16 +753,16 @@
 
             if (r_cm < R_cm) {
                 readRegion.textContent = 'Interior del cable (r < R)';
-                readRegion.style.color = '#f59e0b';
-                readRegion.style.borderColor = '#d97706';
+                readRegion.style.color = '#ff6b6b';
+                readRegion.style.borderColor = '#a80d0d';
             } else if (Math.abs(r_cm - R_cm) < 0.001) {
                 readRegion.textContent = 'Superficie del cable (r = R — Máximo B)';
-                readRegion.style.color = '#fde68a';
-                readRegion.style.borderColor = '#eab308';
+                readRegion.style.color = '#ff6b6b';
+                readRegion.style.borderColor = '#ff1e1e';
             } else {
                 readRegion.textContent = 'Exterior del cable (r > R)';
-                readRegion.style.color = '#38bdf8';
-                readRegion.style.borderColor = '#38bdf8';
+                readRegion.style.color = '#00e5d4';
+                readRegion.style.borderColor = '#00e5d4';
             }
 
             drawWire(R_cm, I, r_cm, B * 1e6);
@@ -710,6 +770,7 @@
         }
 
         resize();
+        document.fonts.ready.then(draw);
     </script>
 </body>
 </html>
